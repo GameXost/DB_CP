@@ -236,7 +236,7 @@
     <text x="1229" y="832" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">text</text>
   </g>
   <g id="audit_log">
-    <rect x="32" y="151" width="278" height="274" rx="5" fill="#ffffff" stroke="#b6c5ce" />
+    <rect x="32" y="151" width="278" height="484" rx="5" fill="#ffffff" stroke="#b6c5ce" />
     <rect x="32" y="151" width="278" height="54" rx="5" fill="#76501f" />
     <text x="45" y="176" font-family="Arial, sans-serif" font-size="21" fill="#ffffff" text-anchor="start" font-weight="700">audit_log</text>
     <text x="45" y="194" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="start">Журнал изменений</text>
@@ -254,13 +254,33 @@
     <text x="191" y="312" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">timestamptz</text>
     <text x="45" y="333" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">changed_by</text>
     <text x="191" y="333" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">name</text>
-    <text x="45" y="354" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">old_data</text>
-    <text x="191" y="354" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">jsonb?</text>
-    <text x="45" y="375" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">new_data</text>
-    <text x="191" y="375" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">jsonb?</text>
-    <line x1="45" x2="297" y1="381" y2="381" stroke="#d3dde4" />
-    <text x="45" y="400" font-family="Arial, sans-serif" font-size="13" fill="#455d70" text-anchor="start">INSERT / UPDATE / DELETE</text>
-    <text x="45" y="417" font-family="Arial, sans-serif" font-size="13" fill="#455d70" text-anchor="start">Снимки строк и роль подключения</text>
+    <text x="45" y="354" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">old_id</text>
+    <text x="191" y="354" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">uuid?</text>
+    <text x="45" y="375" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">new_id</text>
+    <text x="191" y="375" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">uuid?</text>
+    <text x="45" y="396" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">old_hotel_id</text>
+    <text x="191" y="396" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">uuid?</text>
+    <text x="45" y="417" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">new_hotel_id</text>
+    <text x="191" y="417" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">uuid?</text>
+    <text x="45" y="438" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">old_name</text>
+    <text x="191" y="438" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">text?</text>
+    <text x="45" y="459" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">new_name</text>
+    <text x="191" y="459" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">text?</text>
+    <text x="45" y="480" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">old_price</text>
+    <text x="191" y="480" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">bigint?</text>
+    <text x="45" y="501" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">new_price</text>
+    <text x="191" y="501" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">bigint?</text>
+    <text x="45" y="522" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">old_capacity</text>
+    <text x="191" y="522" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">integer?</text>
+    <text x="45" y="543" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">new_capacity</text>
+    <text x="191" y="543" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">integer?</text>
+    <text x="45" y="564" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">old_kind</text>
+    <text x="191" y="564" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">service_kind?</text>
+    <text x="45" y="585" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">new_kind</text>
+    <text x="191" y="585" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">service_kind?</text>
+    <line x1="45" x2="297" y1="591" y2="591" stroke="#d3dde4" />
+    <text x="45" y="610" font-family="Arial, sans-serif" font-size="13" fill="#455d70" text-anchor="start">INSERT / UPDATE / DELETE</text>
+    <text x="45" y="627" font-family="Arial, sans-serif" font-size="13" fill="#455d70" text-anchor="start">old_ / new_ · до и после изменения</text>
   </g>
   <text x="32" y="880" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">PK · первичный ключ   /   FK · внешний ключ   /   UQ · уникальность   /   ? · допускается NULL</text>
   <text x="1348" y="880" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="end">Пунктир · запись через триггер</text>
