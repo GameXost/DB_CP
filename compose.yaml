@@ -14,6 +14,7 @@ services:
       - ./migrations/002_add_audit_log.sql:/docker-entrypoint-initdb.d/02_audit_log.sql:ro
       - ./migrations/003_add_dates_and_checks.sql:/docker-entrypoint-initdb.d/03_dates_and_checks.sql:ro
       - ./seed/seed.sql:/docker-entrypoint-initdb.d/04_seed.sql:ro
+      - ./scripts/demo.sql:/docker-entrypoint-initdb.d/05_demo.sql:ro
     healthcheck:
       test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 2s
@@ -33,6 +34,27 @@ services:
       PGUSER: ${POSTGRES_USER:-hotel}
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       HOTEL_API_PASSWORD: ${HOTEL_API_PASSWORD:?Set HOTEL_API_PASSWORD in .env}
+
+  api:
+    build:
+      context: .
+      target: api
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-hotel_booking}
+      PGUSER: hotel_api
+      PGPASSWORD: ${HOTEL_API_PASSWORD:?Set HOTEL_API_PASSWORD in .env}
+      PGSSLMODE: disable
+    ports:
+      - "127.0.0.1:${HOTEL_API_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
 
 volumes:
   pgdata:

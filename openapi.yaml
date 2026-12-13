@@ -1,0 +1,1470 @@
+---
+openapi: 3.0.3
+info:
+  title: Hotel Booking API
+  version: 1.0.0
+  description: Find rooms, book stays with services, and manage payment, cancellation,
+    refunds, check-in and check-out. The server calculates all amounts in integer kopecks.
+servers:
+- url: "/"
+paths:
+  "/healthz":
+    get:
+      tags:
+      - System
+      summary: Check PostgreSQL readiness
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                required:
+                - status
+        '503':
+          description: Database unavailable
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/rooms/available":
+    get:
+      tags:
+      - Bookings
+      summary: Find available rooms
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/AvailableRoom"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - "$ref": "#/components/parameters/DateFrom"
+      - "$ref": "#/components/parameters/DateTo"
+      - name: hotel_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+          example: 20000000-0000-4000-8000-000000000001
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Offset"
+  "/bookings":
+    get:
+      tags:
+      - Bookings
+      summary: List bookings
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/BookingSummary"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: user_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: status
+        in: query
+        required: false
+        schema:
+          "$ref": "#/components/schemas/BookingStatus"
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - id
+          - "-id"
+          - status
+          - "-status"
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Offset"
+    post:
+      tags:
+      - Bookings
+      summary: Create a booking with rooms and services
+      description: The booking and its payment start as pending. The total includes all
+        nights and selected services. The demo request costs 1,010,000 kopecks.
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Booking"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/CreateBooking"
+            example:
+              user_id: 10000000-0000-4000-8000-000000000001
+              rooms:
+              - room_id: 40000000-0000-4000-8000-000000000001
+                date_from: '2030-06-10'
+                date_to: '2030-06-12'
+                services:
+                - service_id: 50000000-0000-4000-8000-000000000001
+                - service_id: 50000000-0000-4000-8000-000000000002
+                  quantity: 1
+  "/bookings/{id}":
+    parameters:
+    - "$ref": "#/components/parameters/Id"
+    get:
+      tags:
+      - Bookings
+      summary: Get booking details
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Booking"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/bookings/{id}/pay":
+    parameters:
+    - "$ref": "#/components/parameters/Id"
+    post:
+      tags:
+      - Bookings
+      summary: Simulate or retry a payment
+      description: >-
+        Omit the body or send `{"result":"paid"}` to confirm a pending booking.
+        Send `{"result":"failed"}` to simulate a declined payment. The booking stays pending
+        and retains its rooms and services. Retry with the same booking ID.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - result
+              properties:
+                result:
+                  type: string
+                  enum:
+                  - paid
+                  - failed
+            examples:
+              paid:
+                summary: Successful payment
+                value:
+                  result: paid
+              failed:
+                summary: Declined payment
+                value:
+                  result: failed
+      responses:
+        '200':
+          "$ref": "#/components/responses/BookingUpdated"
+        '400':
+          "$ref": "#/components/responses/InvalidInput"
+        '404':
+          "$ref": "#/components/responses/BookingNotFound"
+        '409':
+          "$ref": "#/components/responses/BookingConflict"
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/bookings/{id}/cancel":
+    parameters:
+    - "$ref": "#/components/parameters/Id"
+    post:
+      tags:
+      - Bookings
+      summary: Cancel an unpaid booking and release its rooms
+      description: >-
+        Only a pending booking can be cancelled here. Its payment keeps
+        its pending or failed status. For a confirmed booking use the refund operation.
+      responses:
+        '200':
+          "$ref": "#/components/responses/BookingUpdated"
+        '400':
+          "$ref": "#/components/responses/InvalidInput"
+        '404':
+          "$ref": "#/components/responses/BookingNotFound"
+        '409':
+          "$ref": "#/components/responses/BookingConflict"
+  "/bookings/{id}/refund":
+    parameters:
+    - "$ref": "#/components/parameters/Id"
+    post:
+      tags:
+      - Bookings
+      summary: Refund a confirmed booking and release its rooms
+      description: >-
+        The booking becomes cancelled. The payment becomes refunded
+        and retains its original paid_at timestamp.
+      responses:
+        '200':
+          "$ref": "#/components/responses/BookingUpdated"
+        '400':
+          "$ref": "#/components/responses/InvalidInput"
+        '404':
+          "$ref": "#/components/responses/BookingNotFound"
+        '409':
+          "$ref": "#/components/responses/BookingConflict"
+  "/bookings/{id}/check-in":
+    parameters:
+    - "$ref": "#/components/parameters/Id"
+    post:
+      tags:
+      - Bookings
+      summary: Check in a guest
+      description: >-
+        The booking moves from confirmed to checked_in. The payment remains paid.
+      responses:
+        '200':
+          "$ref": "#/components/responses/BookingUpdated"
+        '400':
+          "$ref": "#/components/responses/InvalidInput"
+        '404':
+          "$ref": "#/components/responses/BookingNotFound"
+        '409':
+          "$ref": "#/components/responses/BookingConflict"
+  "/bookings/{id}/check-out":
+    parameters:
+    - "$ref": "#/components/parameters/Id"
+    post:
+      tags:
+      - Bookings
+      summary: Complete a stay
+      description: >-
+        The booking moves from checked_in to completed. The payment remains paid.
+      responses:
+        '200':
+          "$ref": "#/components/responses/BookingUpdated"
+        '400':
+          "$ref": "#/components/responses/InvalidInput"
+        '404':
+          "$ref": "#/components/responses/BookingNotFound"
+        '409':
+          "$ref": "#/components/responses/BookingConflict"
+  "/users":
+    get:
+      tags:
+      - Catalog
+      summary: List users
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/User"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - id
+          - "-id"
+          - name
+          - "-name"
+          - email
+          - "-email"
+          - phone
+          - "-phone"
+        description: Prefix a field with - for descending order.
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Offset"
+    post:
+      tags:
+      - Catalog
+      summary: Create User
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/User"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UserCreate"
+  "/users/{id}":
+    parameters:
+    - "$ref": "#/components/parameters/Id"
+    get:
+      tags:
+      - Catalog
+      summary: Get User
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/User"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+    patch:
+      tags:
+      - Catalog
+      summary: Update User
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/User"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/UserPatch"
+    delete:
+      tags:
+      - Catalog
+      summary: Delete User
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/hotels":
+    get:
+      tags:
+      - Catalog
+      summary: List hotels
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/Hotel"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - id
+          - "-id"
+          - name
+          - "-name"
+          - address
+          - "-address"
+        description: Prefix a field with - for descending order.
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Offset"
+  "/room-types":
+    get:
+      tags:
+      - Catalog
+      summary: List room types
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/RoomType"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - id
+          - "-id"
+          - hotel_id
+          - "-hotel_id"
+          - name
+          - "-name"
+          - capacity
+          - "-capacity"
+          - base_price
+          - "-base_price"
+        description: Prefix a field with - for descending order.
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: hotel_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Offset"
+  "/rooms":
+    get:
+      tags:
+      - Catalog
+      summary: List rooms
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/Room"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - id
+          - "-id"
+          - hotel_id
+          - "-hotel_id"
+          - room_type_id
+          - "-room_type_id"
+          - number
+          - "-number"
+        description: Prefix a field with - for descending order.
+      - name: hotel_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: room_type_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Offset"
+    post:
+      tags:
+      - Catalog
+      summary: Create Room
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Room"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/RoomCreate"
+  "/rooms/{id}":
+    parameters:
+    - "$ref": "#/components/parameters/Id"
+    get:
+      tags:
+      - Catalog
+      summary: Get Room
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Room"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+    patch:
+      tags:
+      - Catalog
+      summary: Update Room
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Room"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '413':
+          description: Body too large
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              "$ref": "#/components/schemas/RoomPatch"
+    delete:
+      tags:
+      - Catalog
+      summary: Delete Room
+      responses:
+        '204':
+          description: Deleted
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Record not found
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '409':
+          description: Conflict
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+  "/services":
+    get:
+      tags:
+      - Catalog
+      summary: List services
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  "$ref": "#/components/schemas/Service"
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+      parameters:
+      - name: sort
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - id
+          - "-id"
+          - hotel_id
+          - "-hotel_id"
+          - name
+          - "-name"
+          - kind
+          - "-kind"
+          - unit_price
+          - "-unit_price"
+        description: Prefix a field with - for descending order.
+      - name: q
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: hotel_id
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - meal_plan
+          - extra
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Offset"
+  "/reports/{report}":
+    get:
+      tags:
+      - Reports
+      summary: Run a report
+      description: Supply date_from and date_to for arrivals, service-sales and occupancy.
+        date_to is exclusive. The selected report determines the response row schema.
+      parameters:
+      - name: report
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - arrivals
+          - pending
+          - service-sales
+          - repeat-guests
+          - occupancy
+          - monthly-revenue
+          example: pending
+      - name: date_from
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - name: date_to
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+      - "$ref": "#/components/parameters/Limit"
+      - "$ref": "#/components/parameters/Offset"
+      responses:
+        '200':
+          description: Report results
+          content:
+            application/json:
+              schema:
+                anyOf:
+                - type: array
+                  items:
+                    "$ref": "#/components/schemas/ArrivalReportRow"
+                - type: array
+                  items:
+                    "$ref": "#/components/schemas/PendingReportRow"
+                - type: array
+                  items:
+                    "$ref": "#/components/schemas/ServiceSalesRow"
+                - type: array
+                  items:
+                    "$ref": "#/components/schemas/RepeatGuestRow"
+                - type: array
+                  items:
+                    "$ref": "#/components/schemas/OccupancyRow"
+                - type: array
+                  items:
+                    "$ref": "#/components/schemas/MonthlyRevenueRow"
+        '400':
+          description: Invalid period or pagination
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+        '404':
+          description: Unknown report
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+components:
+  responses:
+    BookingUpdated:
+      description: Updated booking and payment
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Booking"
+    InvalidInput:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    BookingNotFound:
+      description: Booking not found
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+    BookingConflict:
+      description: The current booking or payment status does not allow this operation
+      content:
+        application/json:
+          schema:
+            "$ref": "#/components/schemas/Error"
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    Limit:
+      name: limit
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 1
+        maximum: 100
+        default: 50
+    Offset:
+      name: offset
+      in: query
+      required: false
+      schema:
+        type: integer
+        format: int32
+        minimum: 0
+        default: 0
+    DateFrom:
+      name: date_from
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+        example: '2030-06-10'
+    DateTo:
+      name: date_to
+      in: query
+      required: true
+      schema:
+        type: string
+        format: date
+        example: '2030-06-12'
+      description: Exclusive end of the period.
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+      - error
+    BookingStatus:
+      type: string
+      enum:
+      - pending
+      - confirmed
+      - checked_in
+      - completed
+      - cancelled
+    Payment:
+      type: object
+      nullable: true
+      properties:
+        id:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          format: int64
+          minimum: 0
+        status:
+          type: string
+          enum:
+          - pending
+          - failed
+          - paid
+          - refunded
+        paid_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Time of successful payment, retained after a refund.
+      required:
+      - id
+      - amount
+      - status
+      - paid_at
+    ServiceRequest:
+      type: object
+      properties:
+        service_id:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+          description: Required for extras. Meal plans use the number of nights.
+      required:
+      - service_id
+      additionalProperties: false
+    RoomRequest:
+      type: object
+      properties:
+        room_id:
+          type: string
+          format: uuid
+        date_from:
+          type: string
+          format: date
+        date_to:
+          type: string
+          format: date
+        services:
+          type: array
+          items:
+            "$ref": "#/components/schemas/ServiceRequest"
+      required:
+      - room_id
+      - date_from
+      - date_to
+      additionalProperties: false
+    CreateBooking:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        rooms:
+          type: array
+          items:
+            "$ref": "#/components/schemas/RoomRequest"
+          minItems: 1
+      required:
+      - user_id
+      - rooms
+      additionalProperties: false
+    BookingSummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        status:
+          "$ref": "#/components/schemas/BookingStatus"
+        created_at:
+          type: string
+          format: date-time
+        payment:
+          "$ref": "#/components/schemas/Payment"
+      required:
+      - id
+      - user_id
+      - status
+      - created_at
+      - payment
+    BookedService:
+      type: object
+      properties:
+        service_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        quantity:
+          type: integer
+          format: int32
+          minimum: 1
+        unit_price:
+          type: integer
+          format: int64
+          minimum: 0
+      required:
+      - service_id
+      - name
+      - quantity
+      - unit_price
+    BookedRoom:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        room_id:
+          type: string
+          format: uuid
+        hotel_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int32
+        date_from:
+          type: string
+          format: date
+        date_to:
+          type: string
+          format: date
+        nightly_price:
+          type: integer
+          format: int64
+          nullable: true
+          description: Nightly rate when booked. Older stays may have no recorded rate.
+        services:
+          type: array
+          items:
+            "$ref": "#/components/schemas/BookedService"
+      required:
+      - id
+      - room_id
+      - hotel_id
+      - number
+      - date_from
+      - date_to
+      - nightly_price
+      - services
+    Booking:
+      allOf:
+      - "$ref": "#/components/schemas/BookingSummary"
+      - type: object
+        properties:
+          rooms:
+            type: array
+            items:
+              "$ref": "#/components/schemas/BookedRoom"
+        required:
+        - rooms
+    AvailableRoom:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        hotel_id:
+          type: string
+          format: uuid
+        room_type_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int32
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+        base_price:
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+      - id
+      - hotel_id
+      - room_type_id
+      - number
+      - capacity
+      - base_price
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+      required:
+      - id
+      - name
+      - email
+      - phone
+    UserCreate:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+      required:
+      - name
+      additionalProperties: false
+    UserPatch:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+          nullable: true
+        phone:
+          type: string
+          nullable: true
+      additionalProperties: false
+      minProperties: 1
+    Hotel:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        address:
+          type: string
+      required:
+      - id
+      - name
+      - address
+    RoomType:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        hotel_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+          minimum: 1
+        base_price:
+          type: integer
+          format: int64
+          minimum: 1
+      required:
+      - id
+      - hotel_id
+      - name
+      - capacity
+      - base_price
+    Room:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        hotel_id:
+          type: string
+          format: uuid
+        room_type_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - id
+      - hotel_id
+      - room_type_id
+      - number
+    RoomCreate:
+      type: object
+      properties:
+        hotel_id:
+          type: string
+          format: uuid
+        room_type_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+      required:
+      - hotel_id
+      - room_type_id
+      - number
+      additionalProperties: false
+    RoomPatch:
+      type: object
+      properties:
+        number:
+          type: integer
+          format: int32
+          minimum: 1
+      additionalProperties: false
+      minProperties: 1
+    Service:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        hotel_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        kind:
+          type: string
+          enum:
+          - meal_plan
+          - extra
+        unit_price:
+          type: integer
+          format: int64
+          minimum: 0
+      required:
+      - id
+      - hotel_id
+      - name
+      - kind
+      - unit_price
+    ArrivalReportRow:
+      type: object
+      properties:
+        booking_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        hotel_id:
+          type: string
+          format: uuid
+        room_id:
+          type: string
+          format: uuid
+        number:
+          type: integer
+          format: int64
+        date_from:
+          type: string
+          format: date
+        date_to:
+          type: string
+          format: date
+      required:
+      - booking_id
+      - user_id
+      - hotel_id
+      - room_id
+      - number
+      - date_from
+      - date_to
+    PendingReportRow:
+      type: object
+      properties:
+        booking_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+          format: uuid
+        amount:
+          type: integer
+          format: int64
+          nullable: true
+        first_arrival:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - booking_id
+      - user_id
+      - amount
+      - first_arrival
+    ServiceSalesRow:
+      type: object
+      properties:
+        hotel_id:
+          type: string
+          format: uuid
+        service_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        quantity:
+          type: integer
+          format: int64
+        amount:
+          type: integer
+          format: int64
+      required:
+      - hotel_id
+      - service_id
+      - name
+      - quantity
+      - amount
+    RepeatGuestRow:
+      type: object
+      properties:
+        user_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        booking_count:
+          type: integer
+          format: int64
+      required:
+      - user_id
+      - name
+      - booking_count
+    OccupancyRow:
+      type: object
+      properties:
+        hotel_id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        occupied_nights:
+          type: integer
+          format: int64
+        available_nights:
+          type: integer
+          format: int64
+        occupancy_percent:
+          type: number
+        rank:
+          type: integer
+          format: int64
+      required:
+      - hotel_id
+      - name
+      - occupied_nights
+      - available_nights
+      - occupancy_percent
+      - rank
+    MonthlyRevenueRow:
+      type: object
+      properties:
+        month:
+          type: string
+          format: date
+        booking_count:
+          type: integer
+          format: int64
+        amount:
+          type: integer
+          format: int64
+        amount_change:
+          type: integer
+          format: int64
+          nullable: true
+      required:
+      - month
+      - booking_count
+      - amount
+      - amount_change
