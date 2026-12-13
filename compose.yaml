@@ -20,5 +20,19 @@ services:
       timeout: 3s
       retries: 15
 
+  migrate:
+    build:
+      context: .
+      target: migrate
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-hotel_booking}
+      PGUSER: ${POSTGRES_USER:-hotel}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      HOTEL_API_PASSWORD: ${HOTEL_API_PASSWORD:?Set HOTEL_API_PASSWORD in .env}
+
 volumes:
   pgdata:

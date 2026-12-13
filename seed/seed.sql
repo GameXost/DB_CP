@@ -49,7 +49,7 @@ JOIN room_types rt
    END;
 
 INSERT INTO services (hotel_id, name, kind, unit_price)
-SELECT h.id, s.name, s.kind::public.service_kind, s.price * 100
+SELECT h.id, s.name, s.kind::service_kind, s.price * 100
 FROM hotels h
 CROSS JOIN (VALUES
     ('Без питания', 'meal_plan', 0),
@@ -60,6 +60,8 @@ CROSS JOIN (VALUES
     ('SPA-пакет', 'extra', 3500)
 ) AS s(name, kind, price);
 
+-- срез на 07.12.2026
+-- последнего гостя оставляем без броней для запроса с not exists
 CREATE TEMP TABLE seed_bookings ON COMMIT DROP AS
 SELECT i, gen_random_uuid() AS booking_id, u.id AS user_id, r.id AS room_id,
        DATE '2026-10-15' + ((i - 1) / 100) * 10 AS date_from,
@@ -118,6 +120,7 @@ JOIN services s
 WHERE b.status <> 'cancelled'
   AND sb.i % 3 = 0;
 
+-- услуги считаем отдельно, чтобы не умножить цену ночи на их количество
 WITH extras AS (
     SELECT booking_room_id, SUM(quantity * unit_price) AS amount
     FROM booking_services

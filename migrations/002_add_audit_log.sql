@@ -7,8 +7,18 @@ CREATE TABLE public.audit_log (
     operation text NOT NULL,
     changed_at timestamptz NOT NULL DEFAULT clock_timestamp(),
     changed_by name NOT NULL DEFAULT session_user,
-    old_data jsonb,
-    new_data jsonb,
+    old_id uuid,
+    new_id uuid,
+    old_hotel_id uuid,
+    new_hotel_id uuid,
+    old_name text,
+    new_name text,
+    old_price bigint,
+    new_price bigint,
+    old_capacity integer,
+    new_capacity integer,
+    old_kind public.service_kind,
+    new_kind public.service_kind,
     CONSTRAINT audit_log_operation_check CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE'))
 );
 
@@ -26,14 +36,23 @@ BEGIN
         RETURN NULL;
     END IF;
 
-    INSERT INTO public.audit_log (entity_type, entity_id, operation, old_data, new_data)
-    VALUES (
-        TG_TABLE_NAME,
-        CASE WHEN TG_OP = 'DELETE' THEN OLD.id ELSE NEW.id END,
-        TG_OP,
-        CASE WHEN TG_OP IN ('UPDATE', 'DELETE') THEN to_jsonb(OLD) END,
-        CASE WHEN TG_OP IN ('INSERT', 'UPDATE') THEN to_jsonb(NEW) END
-    );
+    IF TG_TABLE_NAME = 'room_types' THEN
+        INSERT INTO public.audit_log (
+            entity_type, entity_id, operation, old_id, new_id, old_hotel_id, new_hotel_id,
+            old_name, new_name, old_price, new_price, old_capacity, new_capacity
+        ) VALUES (
+            TG_TABLE_NAME, COALESCE(NEW.id, OLD.id), TG_OP, OLD.id, NEW.id, OLD.hotel_id, NEW.hotel_id,
+            OLD.name, NEW.name, OLD.base_price, NEW.base_price, OLD.capacity, NEW.capacity
+        );
+    ELSE
+        INSERT INTO public.audit_log (
+            entity_type, entity_id, operation, old_id, new_id, old_hotel_id, new_hotel_id,
+            old_name, new_name, old_price, new_price, old_kind, new_kind
+        ) VALUES (
+            TG_TABLE_NAME, COALESCE(NEW.id, OLD.id), TG_OP, OLD.id, NEW.id, OLD.hotel_id, NEW.hotel_id,
+            OLD.name, NEW.name, OLD.unit_price, NEW.unit_price, OLD.kind, NEW.kind
+        );
+    END IF;
     RETURN NULL;
 END;
 $$;
