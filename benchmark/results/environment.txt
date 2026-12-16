@@ -1,0 +1,12 @@
+PostgreSQL 17.12 (Debian 17.12-1.pgdg13+1) on aarch64-unknown-linux-gnu, compiled by gcc (Debian 14.2.0-19) 14.2.0, 64-bit
+shared_buffers=128MB|work_mem=4MB
+booking_services|68067
+bookings|102000
+booking_rooms|102000
+payments|102000
+
+booking_rooms_pkey|4390912
+aaa|6152192
+booking_rooms_booking_id_idx|3235840
+booking_rooms_date_from_idx|778240
+booking_rooms_departure_idx|6029312
