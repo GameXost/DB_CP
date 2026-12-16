@@ -15,6 +15,7 @@ services:
       - ./migrations/003_add_dates_and_checks.sql:/docker-entrypoint-initdb.d/03_dates_and_checks.sql:ro
       - ./seed/seed.sql:/docker-entrypoint-initdb.d/04_seed.sql:ro
       - ./scripts/demo.sql:/docker-entrypoint-initdb.d/05_demo.sql:ro
+      - ./scripts/import_users.sql:/import_users.sql:ro
     healthcheck:
       test: ["CMD-SHELL", 'pg_isready -h 127.0.0.1 -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 2s

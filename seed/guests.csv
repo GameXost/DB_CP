@@ -1,0 +1,10 @@
+name,email,phone
+Мария Полякова,import.maria@example.test,+79001234560
+"Соколов, Олег",,+79001234561
+ ,empty@example.test,
+Алиса,нет-адреса,
+Иван,,12ab
+Виктор,,
+Анна,repeat@example.test,+79001234562
+Елена,repeat@example.test,+79001234563
+Гость из базы,guest@example.test,
