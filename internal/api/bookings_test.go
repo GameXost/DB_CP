@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"hotelbooking/internal/api/mapper"
+	"hotelbooking/internal/domain"
 	"hotelbooking/internal/service"
 	"hotelbooking/internal/store"
 
@@ -26,6 +27,14 @@ const bookingJSON = `{"user_id":"%s","rooms":[{
 		{"service_id":"50000000-0000-4000-8000-000000000002","quantity":1}
 	]
 }]}`
+
+func stayJSON(id string) string {
+	return fmt.Sprintf(`{"booking_room_id":%q}`, id)
+}
+
+func hasStatus(b mapper.BookingResponse, booking domain.BookingStatus, payment domain.PaymentStatus) bool {
+	return b.Status == booking && b.Payment != nil && b.Payment.Status == payment
+}
 
 func request(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
 	r := httptest.NewRequest(method, path, strings.NewReader(body))
@@ -131,11 +140,6 @@ func TestPostgreSQLAPI(t *testing.T) {
 			bad := strings.Replace(body, "50000000-0000-4000-8000-000000000002", id, 1)
 			call(t, h, "POST", "/bookings", bad, 400, nil)
 		}
-		mixed := fmt.Sprintf(`{"user_id":"%s","rooms":[
-			{"room_id":"40000000-0000-4000-8000-000000000001","date_from":"2030-06-10","date_to":"2030-06-12"},
-			{"room_id":"40000000-0000-4000-8000-000000000003","date_from":"2030-06-11","date_to":"2030-06-12"}
-		]}`, user.ID)
-		call(t, h, "POST", "/bookings", mixed, 400, nil)
 	})
 
 	t.Run("payment rollback", func(t *testing.T) {
@@ -153,19 +157,108 @@ func TestPostgreSQLAPI(t *testing.T) {
 		}
 	})
 
+	t.Run("two rooms, one booking and payment", func(t *testing.T) {
+		const total = 1410000
+		const pair = `{"user_id":"%s","rooms":[
+			{"room_id":"40000000-0000-4000-8000-000000000001","date_from":"2031-06-10","date_to":"2031-06-12",
+			 "services":[{"service_id":"50000000-0000-4000-8000-000000000001"},{"service_id":"50000000-0000-4000-8000-000000000002","quantity":1}]},
+			{"room_id":"%s","date_from":"2031-06-11","date_to":"2031-06-12"}
+		]}`
+		mixed := fmt.Sprintf(pair, user.ID, "40000000-0000-4000-8000-000000000003")
+		call(t, h, "POST", "/bookings", mixed, 400, nil)
+
+		input := fmt.Sprintf(pair, user.ID, "40000000-0000-4000-8000-000000000002")
+		var created, read mapper.BookingResponse
+		call(t, h, "POST", "/bookings", input, 201, &created)
+		path := "/bookings/" + created.ID
+		call(t, second, "GET", path, "", 200, &read)
+		if len(read.Rooms) != 2 || read.Rooms[0].Number != 101 || read.Rooms[1].Number != 102 ||
+			len(read.Rooms[0].Services) != 2 || len(read.Rooms[1].Services) != 0 ||
+			created.Payment == nil || read.Payment == nil || read.Payment.ID != created.Payment.ID || read.Payment.Amount != total {
+			t.Fatalf("unexpected booking: %+v", read)
+		}
+		call(t, h, "POST", path+"/cancel", "", 200, nil)
+		call(t, h, "DELETE", userPath, "", 409, nil)
+
+		var current mapper.BookingResponse
+		call(t, h, "POST", "/bookings", input, 201, &current)
+		path = "/bookings/" + current.ID
+		first := stayJSON(current.Rooms[0].ID)
+		last := stayJSON(current.Rooms[1].ID)
+		foreign := stayJSON(created.Rooms[0].ID)
+		call(t, h, "POST", path+"/check-in", first, 409, nil)
+		call(t, h, "POST", path+"/pay", "", 200, nil)
+		call(t, h, "POST", path+"/check-in", "", 400, nil)
+		call(t, h, "POST", path+"/check-in", stayJSON("bad"), 400, nil)
+		call(t, h, "POST", path+"/check-in", foreign, 404, nil)
+		call(t, h, "POST", path+"/check-out", first, 409, nil)
+		call(t, h, "POST", path+"/check-in", first, 200, &current)
+		if current.Status != domain.BookingConfirmed || current.Rooms[0].Status != domain.StayCheckedIn ||
+			current.Rooms[0].CheckedInAt == nil || current.Rooms[1].Status != domain.StayNotCheckedIn {
+			t.Fatalf("unexpected check-in: %+v", current)
+		}
+		call(t, h, "POST", path+"/check-in", first, 409, nil)
+		call(t, h, "POST", path+"/refund", "", 409, nil)
+		call(t, h, "POST", path+"/check-out", first, 200, &current)
+		if current.Status != domain.BookingConfirmed || current.Rooms[0].Status != domain.StayCheckedOut ||
+			current.Rooms[0].CheckedOutAt == nil || current.Rooms[1].CheckedInAt != nil {
+			t.Fatalf("premature completion: %+v", current)
+		}
+		call(t, second, "POST", path+"/refund", "", 409, nil)
+		var arrivals []mapper.ArrivalResponse
+		call(t, h, "GET", "/reports/arrivals?date_from=2031-06-10&date_to=2031-06-12", "", 200, &arrivals)
+		if len(arrivals) != 2 || arrivals[0].BookingRoomID != current.Rooms[0].ID ||
+			arrivals[0].StayStatus != current.Rooms[0].Status || arrivals[1].BookingRoomID != current.Rooms[1].ID ||
+			arrivals[1].StayStatus != domain.StayNotCheckedIn {
+			t.Fatalf("arrivals after first departure: %+v", arrivals)
+		}
+		call(t, second, "POST", path+"/check-in", last, 200, nil)
+		call(t, second, "POST", path+"/check-out", last, 200, &current)
+		if !hasStatus(current, domain.BookingCompleted, domain.PaymentPaid) ||
+			current.Rooms[1].Status != domain.StayCheckedOut || current.Payment.Amount != total {
+			t.Fatalf("unexpected completion: %+v", current)
+		}
+		call(t, h, "POST", path+"/check-out", last, 409, nil)
+	})
+
+	t.Run("same room on separate dates", func(t *testing.T) {
+		const repeated = `{"user_id":"%s","rooms":[
+			{"room_id":"40000000-0000-4000-8000-000000000001","date_from":"2032-06-10","date_to":"2032-06-12"},
+			{"room_id":"40000000-0000-4000-8000-000000000001","date_from":"%s","date_to":"2032-06-14"}
+		]}`
+		call(t, h, "POST", "/bookings", fmt.Sprintf(repeated, user.ID, "2032-06-11"), 409, nil)
+		var b mapper.BookingResponse
+		call(t, h, "POST", "/bookings", fmt.Sprintf(repeated, user.ID, "2032-06-12"), 201, &b)
+		if len(b.Rooms) != 2 || b.Rooms[0].ID == b.Rooms[1].ID || b.Payment.Amount != 1600000 {
+			t.Fatalf("unexpected stays: %+v", b)
+		}
+		path := "/bookings/" + b.ID
+		first := stayJSON(b.Rooms[0].ID)
+		call(t, h, "POST", path+"/pay", "", 200, nil)
+		call(t, h, "POST", path+"/check-in", first, 200, nil)
+		var other mapper.BookingResponse
+		call(t, h, "POST", "/bookings", strings.ReplaceAll(body, "2030-", "2033-"), 201, &other)
+		next := "/bookings/" + other.ID
+		call(t, second, "POST", next+"/pay", "", 200, nil)
+		call(t, second, "POST", next+"/check-in", "", 409, nil)
+		call(t, h, "POST", path+"/check-out", first, 200, nil)
+		call(t, second, "POST", next+"/check-in", "", 200, nil)
+		call(t, second, "POST", next+"/check-out", "", 200, nil)
+	})
+
 	t.Run("booking, payment and reports", func(t *testing.T) {
 		var booking, failed, paid mapper.BookingResponse
 		call(t, h, "POST", "/bookings", body, 201, &booking)
-		if booking.Status != "pending" || booking.Payment == nil || booking.Payment.Amount != 1010000 {
+		if !hasStatus(booking, domain.BookingPending, domain.PaymentPending) || booking.Payment.Amount != 1010000 {
 			t.Fatalf("unexpected booking: %+v", booking)
 		}
 		path := "/bookings/" + booking.ID
 		call(t, h, "POST", path+"/pay", `{"result":"failed"}`, 200, &failed)
-		if failed.Status != "pending" || failed.Payment == nil || failed.Payment.Status != "failed" {
+		if !hasStatus(failed, domain.BookingPending, domain.PaymentFailed) {
 			t.Fatalf("failed payment: %+v", failed)
 		}
 		call(t, h, "POST", path+"/pay", "", 200, &paid)
-		if paid.Status != "confirmed" || paid.Payment == nil || paid.Payment.Status != "paid" || paid.Payment.ID != booking.Payment.ID {
+		if !hasStatus(paid, domain.BookingConfirmed, domain.PaymentPaid) || paid.Payment.ID != booking.Payment.ID {
 			t.Fatalf("payment retry: %+v", paid)
 		}
 		call(t, h, "POST", path+"/cancel", "", 409, nil)
@@ -186,7 +279,11 @@ func TestPostgreSQLAPI(t *testing.T) {
 		if len(occupancy) == 0 || occupancy[0].HotelID != arrivals[0].HotelID || occupancy[0].OccupancyPercent != 50 {
 			t.Fatalf("occupancy: %+v", occupancy)
 		}
-		call(t, h, "POST", path+"/refund", "", 200, nil)
+		var refunded mapper.BookingResponse
+		call(t, h, "POST", path+"/refund", "", 200, &refunded)
+		if !hasStatus(refunded, domain.BookingCancelled, domain.PaymentRefunded) {
+			t.Fatalf("unexpected refund: %+v", refunded)
+		}
 	})
 
 	t.Run("concurrent requests", func(t *testing.T) {
@@ -210,8 +307,8 @@ func TestPostgreSQLAPI(t *testing.T) {
 		race(path+"/pay", path+"/cancel", "", 200)
 		var result mapper.BookingResponse
 		call(t, h, "GET", path, "", 200, &result)
-		if result.Payment == nil || !(result.Status == "confirmed" && result.Payment.Status == "paid" ||
-			result.Status == "cancelled" && result.Payment.Status == "pending") {
+		if !hasStatus(result, domain.BookingConfirmed, domain.PaymentPaid) &&
+			!hasStatus(result, domain.BookingCancelled, domain.PaymentPending) {
 			t.Fatalf("inconsistent booking: %+v", result)
 		}
 	})

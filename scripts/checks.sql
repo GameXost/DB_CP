@@ -24,8 +24,13 @@ BEGIN
         RAISE EXCEPTION 'не восстановлены тарифы исходных проживаний';
     END IF;
     IF has_table_privilege('hotel_api', 'bookings', 'UPDATE')
+       OR has_table_privilege('hotel_api', 'booking_rooms', 'UPDATE')
        OR has_table_privilege('hotel_api', 'payments', 'UPDATE') THEN
         RAISE EXCEPTION 'роль API может менять статусы в обход функций';
+    END IF;
+    IF EXISTS (SELECT FROM booking_rooms WHERE checked_in_at IS NOT NULL OR checked_out_at IS NOT NULL)
+       OR EXISTS (SELECT FROM bookings WHERE status = 'checked_in') THEN
+        RAISE EXCEPTION 'ошибка переноса исторических проживаний';
     END IF;
 
     -- старую бронь без платежа можно отменить, но нельзя подтвердить
