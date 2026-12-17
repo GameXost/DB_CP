@@ -56,6 +56,15 @@ func TestInvalidBooking(t *testing.T) {
 	}
 }
 
+func TestInvalidPhone(t *testing.T) {
+	h := New(nil, slog.New(slog.DiscardHandler), nil, http.NotFoundHandler())
+	for _, phone := range []string{"abc", "123456", "+1234567890123456", "12+345678"} {
+		body := fmt.Sprintf(`{"name":"Guest","phone":%q}`, phone)
+		call(t, h, "POST", "/users", body, 400, nil)
+		call(t, h, "PATCH", "/users/10000000-0000-4000-8000-000000000001", body, 400, nil)
+	}
+}
+
 func TestPostgreSQLAPI(t *testing.T) {
 	appURL, adminURL := os.Getenv("HOTEL_TEST_DATABASE_URL"), os.Getenv("HOTEL_TEST_ADMIN_URL")
 	if appURL == "" || adminURL == "" {
@@ -85,7 +94,7 @@ func TestPostgreSQLAPI(t *testing.T) {
 	h, second := newAPI(), newAPI()
 
 	var user, saved mapper.UserResponse
-	call(t, h, "POST", "/users", `{"name":"Guest"}`, 201, &user)
+	call(t, h, "POST", "/users", `{"name":"Guest","phone":"1234567"}`, 201, &user)
 	userPath := "/users/" + user.ID
 	defer func() {
 		exec(t, "DELETE FROM bookings WHERE user_id = @id", pgx.StrictNamedArgs{"id": user.ID})
@@ -94,10 +103,40 @@ func TestPostgreSQLAPI(t *testing.T) {
 	}()
 	call(t, h, "PATCH", userPath, `{"name":"Updated"}`, 200, nil)
 	call(t, second, "GET", userPath, "", 200, &saved)
-	if saved.Name != "Updated" {
+	if saved.Name != "Updated" || saved.Phone == nil || *saved.Phone != "1234567" {
 		t.Fatalf("guest after update: %+v", saved)
 	}
+	call(t, h, "PATCH", userPath, `{"phone":"+123456789012345"}`, 200, nil)
+	call(t, h, "PATCH", userPath, `{"phone":null}`, 200, &saved)
+	if saved.Phone != nil {
+		t.Fatal("phone was not cleared")
+	}
 	body := fmt.Sprintf(bookingJSON, user.ID)
+
+	t.Run("room CRUD and integrity", func(t *testing.T) {
+		const input = `{"hotel_id":"20000000-0000-4000-8000-000000000001",
+			"room_type_id":"30000000-0000-4000-8000-000000000001","number":103}`
+		var room, updated mapper.RoomResponse
+		call(t, h, "POST", "/rooms", input, 201, &room)
+		path := "/rooms/" + room.ID
+		defer call(t, h, "DELETE", path, "", 204, nil)
+		call(t, h, "POST", "/rooms", input, 409, nil)
+		call(t, h, "PATCH", path, `{"number":104}`, 200, nil)
+		call(t, second, "GET", path, "", 200, &updated)
+		if updated.Number != 104 || updated.RoomTypeID != room.RoomTypeID {
+			t.Fatalf("room after update: %+v", updated)
+		}
+		// услуга чужого отеля и второй план питания
+		for _, id := range []string{"50000000-0000-4000-8000-000000000004", "50000000-0000-4000-8000-000000000003"} {
+			bad := strings.Replace(body, "50000000-0000-4000-8000-000000000002", id, 1)
+			call(t, h, "POST", "/bookings", bad, 400, nil)
+		}
+		mixed := fmt.Sprintf(`{"user_id":"%s","rooms":[
+			{"room_id":"40000000-0000-4000-8000-000000000001","date_from":"2030-06-10","date_to":"2030-06-12"},
+			{"room_id":"40000000-0000-4000-8000-000000000003","date_from":"2030-06-11","date_to":"2030-06-12"}
+		]}`, user.ID)
+		call(t, h, "POST", "/bookings", mixed, 400, nil)
+	})
 
 	t.Run("payment rollback", func(t *testing.T) {
 		exec(t, `

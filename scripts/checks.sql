@@ -9,10 +9,19 @@ DECLARE
     category constant uuid := '30000000-0000-4000-8000-000000000001';
     meal constant uuid := '50000000-0000-4000-8000-000000000001';
     reservation uuid;
+    payment_state text;
 BEGIN
     IF (SELECT count(*) FROM bookings) <> 2000 OR (SELECT count(*) FROM payments) <> 2000
        OR (SELECT sum(amount) FROM payments WHERE status = 'paid') <> 2630150000 THEN
         RAISE EXCEPTION 'изменилось контрольное наполнение';
+    END IF;
+    IF (SELECT count(*) FROM booking_rooms) <> 2000 OR EXISTS (
+        SELECT FROM booking_rooms br
+        JOIN rooms r ON r.id = br.room_id
+        JOIN room_types rt ON rt.id = r.room_type_id
+        WHERE br.nightly_price IS DISTINCT FROM rt.base_price
+    ) THEN
+        RAISE EXCEPTION 'не восстановлены тарифы исходных проживаний';
     END IF;
     IF has_table_privilege('hotel_api', 'bookings', 'UPDATE')
        OR has_table_privilege('hotel_api', 'payments', 'UPDATE') THEN
@@ -38,6 +47,15 @@ BEGIN
         ROW(room, '2030-06-10', '2030-06-12', ARRAY[ROW(meal, NULL)::booking_service_input])::booking_room_input,
         ROW(second_room, '2030-06-11', '2030-06-12', NULL)::booking_room_input
     ]);
+    FOREACH payment_state IN ARRAY ARRAY['pending', 'failed', 'paid', 'refunded'] LOOP
+        BEGIN
+            UPDATE payments SET status = payment_state,
+                paid_at = CASE WHEN payment_state IN ('pending', 'failed') THEN now() END
+            WHERE booking_id = reservation;
+            RAISE EXCEPTION 'принято неверное время оплаты для %', payment_state;
+        EXCEPTION WHEN check_violation THEN NULL;
+        END;
+    END LOOP;
     PERFORM transition_booking(reservation, 'pay');
     UPDATE room_types SET base_price = 420000 WHERE id = category;
     UPDATE services SET unit_price = 90000 WHERE id = meal;
