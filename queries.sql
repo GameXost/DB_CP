@@ -6,13 +6,14 @@ SELECT h.name AS hotel,
        u.phone,
        u.email,
        br.date_from,
-       br.date_to
+       br.date_to,
+       br.checked_in_at
 FROM bookings b
 JOIN users u ON u.id = b.user_id
 JOIN booking_rooms br ON br.booking_id = b.id
 JOIN rooms r ON r.id = br.room_id
 JOIN hotels h ON h.id = r.hotel_id
-WHERE b.status = 'checked_in'
+WHERE br.status = 'checked_in' AND b.status = 'confirmed'
 ORDER BY h.name, r.number;
 
 -- 2. неоплаченные заезды на ближайшую неделю

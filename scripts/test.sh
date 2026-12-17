@@ -17,16 +17,23 @@ test_sql() {
 }
 
 snapshot() {
-    test_sql -c "SELECT count(*), md5(string_agg(b::text, '' ORDER BY id)) FROM bookings b;
+    test_sql -c "SELECT count(*), md5(string_agg(ROW(id, user_id, created_at,
+                     CASE WHEN status = 'checked_in' THEN 'confirmed' ELSE status END)::text, '' ORDER BY id))
+                 FROM bookings;
+                 SELECT count(*), md5(string_agg(ROW(br.id, br.booking_id, br.room_id,
+                     br.date_from, br.date_to, $1)::text, '' ORDER BY br.id))
+                 FROM booking_rooms br JOIN bookings b ON b.id = br.booking_id;
                  SELECT count(*), md5(string_agg(p::text, '' ORDER BY id)) FROM payments p;"
 }
 
 trap 'test_compose down --volumes --timeout 5' EXIT
 test_compose up -d --wait postgres
-before=$(snapshot)
+before=$(snapshot "CASE b.status WHEN 'checked_in' THEN 'checked_in'
+    WHEN 'completed' THEN 'checked_out' ELSE 'not_checked_in' END")
 test_compose run --build --rm --no-deps migrate
-[ "$before" = "$(snapshot)" ] || { echo "миграции изменили брони или платежи" >&2; exit 1; }
+[ "$before" = "$(snapshot br.status)" ] || { echo "ошибка переноса броней, проживаний или платежей" >&2; exit 1; }
 test_sql -f - < scripts/checks.sql
+test_sql -f - < queries.sql > /dev/null
 
 for expected in '9|2|7' '9|0|9'; do
     report=$(test_sql -f /import_users.sql < seed/guests.csv)

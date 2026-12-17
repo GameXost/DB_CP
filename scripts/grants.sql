@@ -21,5 +21,6 @@ REVOKE INSERT (hotel_id, name, kind, unit_price), UPDATE (name, unit_price) ON p
 GRANT DELETE ON public.users, public.rooms TO hotel_api;
 GRANT INSERT (name, email, phone), UPDATE (name, email, phone) ON public.users TO hotel_api;
 GRANT INSERT (hotel_id, room_type_id, number), UPDATE (number) ON public.rooms TO hotel_api;
-GRANT EXECUTE ON FUNCTION public.create_booking(uuid, public.booking_room_input[]), public.transition_booking(uuid, text) TO hotel_api;
+GRANT EXECUTE ON FUNCTION public.create_booking(uuid, public.booking_room_input[]),
+    public.transition_booking(uuid, text), public.transition_stay(uuid, uuid, text) TO hotel_api;
 COMMIT;
