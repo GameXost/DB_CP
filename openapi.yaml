@@ -111,8 +111,9 @@ paths:
       tags:
       - Bookings
       summary: Create a booking with rooms and services
-      description: The booking and its payment start as pending. The total includes all
-        nights and selected services. The demo request costs 1,010,000 kopecks.
+      description: All rooms must belong to one hotel and may have different stay dates.
+        The booking and its payment start as pending. The total includes all nights
+        and selected services. The demo request costs 1,010,000 kopecks.
       responses:
         '201':
           description: Created
@@ -245,7 +246,8 @@ paths:
       summary: Cancel an unpaid booking and release its rooms
       description: >-
         Only a pending booking can be cancelled here. Its payment keeps
-        its pending or failed status. For a confirmed booking use the refund operation.
+        its pending or failed status. Older bookings without a payment
+        can also be cancelled. For a confirmed booking use the refund operation.
       responses:
         '200':
           "$ref": "#/components/responses/BookingUpdated"
@@ -988,7 +990,8 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: Time of successful payment, retained after a refund.
+          description: Time of successful payment. Required for paid and refunded,
+            null for pending and failed.
       required:
       - id
       - amount
@@ -1037,6 +1040,7 @@ components:
           format: uuid
         rooms:
           type: array
+          description: Rooms from one hotel. Mixing hotels returns HTTP 400.
           items:
             "$ref": "#/components/schemas/RoomRequest"
           minItems: 1
@@ -1187,6 +1191,11 @@ components:
       - name
       - email
       - phone
+    PhoneInput:
+      type: string
+      nullable: true
+      pattern: '^[+]?[0-9]{7,15}$'
+      example: '+79991234567'
     UserCreate:
       type: object
       properties:
@@ -1197,8 +1206,7 @@ components:
           format: email
           nullable: true
         phone:
-          type: string
-          nullable: true
+          "$ref": "#/components/schemas/PhoneInput"
       required:
       - name
       additionalProperties: false
@@ -1212,8 +1220,7 @@ components:
           format: email
           nullable: true
         phone:
-          type: string
-          nullable: true
+          "$ref": "#/components/schemas/PhoneInput"
       additionalProperties: false
       minProperties: 1
     Hotel:

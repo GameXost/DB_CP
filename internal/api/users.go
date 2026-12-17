@@ -3,11 +3,14 @@ package api
 import (
 	"net/http"
 	"net/mail"
+	"regexp"
 	"strings"
 
 	"hotelbooking/internal/api/mapper"
 	"hotelbooking/internal/domain"
 )
+
+var phonePattern = regexp.MustCompile(`^[+]?[0-9]{7,15}$`)
 
 func (i *Implementation) listUsers(w http.ResponseWriter, r *http.Request) {
 	opts, ok := listOptions(w, r, "name", "email", "phone")
@@ -97,6 +100,10 @@ func readUser(w http.ResponseWriter, r *http.Request) (mapper.UserRequest, bool)
 			fail(w, http.StatusBadRequest, "email: email address required")
 			return nil, false
 		}
+	}
+	if phone := body["phone"]; phone != nil && !phonePattern.MatchString(*phone) {
+		fail(w, http.StatusBadRequest, "phone: expected 7 to 15 digits with an optional leading +")
+		return nil, false
 	}
 	return body, true
 }
