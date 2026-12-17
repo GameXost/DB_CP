@@ -7,13 +7,15 @@ import (
 )
 
 type ArrivalResponse struct {
-	BookingID string `json:"booking_id"`
-	UserID    string `json:"user_id"`
-	HotelID   string `json:"hotel_id"`
-	RoomID    string `json:"room_id"`
-	Number    int32  `json:"number"`
-	DateFrom  string `json:"date_from"`
-	DateTo    string `json:"date_to"`
+	BookingID     string            `json:"booking_id"`
+	UserID        string            `json:"user_id"`
+	HotelID       string            `json:"hotel_id"`
+	RoomID        string            `json:"room_id"`
+	Number        int32             `json:"number"`
+	DateFrom      string            `json:"date_from"`
+	DateTo        string            `json:"date_to"`
+	BookingRoomID string            `json:"booking_room_id"`
+	StayStatus    domain.StayStatus `json:"stay_status"`
 }
 
 type PendingBookingResponse struct {
@@ -57,6 +59,7 @@ func Arrival(r domain.Arrival) ArrivalResponse {
 	return ArrivalResponse{
 		BookingID: r.BookingID, UserID: r.UserID, HotelID: r.HotelID, RoomID: r.RoomID,
 		Number: r.Number, DateFrom: r.DateFrom.Format(time.DateOnly), DateTo: r.DateTo.Format(time.DateOnly),
+		BookingRoomID: r.BookingRoomID, StayStatus: r.StayStatus,
 	}
 }
 

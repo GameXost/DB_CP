@@ -7,14 +7,13 @@ type BookingStatus string
 const (
 	BookingPending   BookingStatus = "pending"
 	BookingConfirmed BookingStatus = "confirmed"
-	BookingCheckedIn BookingStatus = "checked_in"
 	BookingCompleted BookingStatus = "completed"
 	BookingCancelled BookingStatus = "cancelled"
 )
 
 func (status BookingStatus) Valid() bool {
 	switch status {
-	case BookingPending, BookingConfirmed, BookingCheckedIn, BookingCompleted, BookingCancelled:
+	case BookingPending, BookingConfirmed, BookingCompleted, BookingCancelled:
 		return true
 	default:
 		return false
@@ -28,8 +27,6 @@ const (
 	FailPayment BookingAction = "fail"
 	Cancel      BookingAction = "cancel"
 	Refund      BookingAction = "refund"
-	CheckIn     BookingAction = "check-in"
-	CheckOut    BookingAction = "check-out"
 )
 
 type BookingSummary struct {

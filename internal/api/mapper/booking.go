@@ -11,6 +11,10 @@ type CreateBookingRequest struct {
 	Rooms  []RoomRequest `json:"rooms"`
 }
 
+type StayRequest struct {
+	BookingRoomID string `json:"booking_room_id"`
+}
+
 type RoomRequest struct {
 	RoomID   string           `json:"room_id"`
 	DateFrom string           `json:"date_from"`
@@ -65,6 +69,9 @@ type BookedRoomResponse struct {
 	DateFrom     string                  `json:"date_from"`
 	DateTo       string                  `json:"date_to"`
 	NightlyPrice *int64                  `json:"nightly_price"`
+	Status       domain.StayStatus       `json:"status"`
+	CheckedInAt  *time.Time              `json:"checked_in_at"`
+	CheckedOutAt *time.Time              `json:"checked_out_at"`
 	Services     []BookedServiceResponse `json:"services"`
 }
 
@@ -94,6 +101,7 @@ func bookedRoom(room domain.BookedRoom) BookedRoomResponse {
 		ID: room.ID, RoomID: room.RoomID, HotelID: room.HotelID, Number: room.Number,
 		DateFrom: room.DateFrom.Format(time.DateOnly), DateTo: room.DateTo.Format(time.DateOnly),
 		NightlyPrice: room.NightlyPrice,
+		Status:       room.Status, CheckedInAt: room.CheckedInAt, CheckedOutAt: room.CheckedOutAt,
 		Services: Slice(room.Services, func(s domain.BookedService) BookedServiceResponse {
 			return BookedServiceResponse(s)
 		}),

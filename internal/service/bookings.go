@@ -25,3 +25,7 @@ func (s *Service) AvailableRooms(ctx context.Context, filter domain.Availability
 func (s *Service) TransitionBooking(ctx context.Context, id string, action domain.BookingAction) (domain.Booking, error) {
 	return s.store.TransitionBooking(ctx, id, action)
 }
+
+func (s *Service) TransitionStay(ctx context.Context, bookingID, bookingRoomID string, action domain.StayAction) (domain.Booking, error) {
+	return s.store.TransitionStay(ctx, bookingID, bookingRoomID, action)
+}

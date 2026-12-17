@@ -60,6 +60,9 @@ type bookingDetailRow struct {
 	DateFrom      pgtype.Date
 	DateTo        pgtype.Date
 	NightlyPrice  pgtype.Int8
+	StayStatus    pgtype.Text
+	CheckedInAt   pgtype.Timestamptz
+	CheckedOutAt  pgtype.Timestamptz
 	ServiceID     pgtype.UUID
 	Name          pgtype.Text
 	Quantity      pgtype.Int4
@@ -76,7 +79,7 @@ func readBooking(ctx context.Context, db bookingQuerier, id string) (domain.Book
 	}
 
 	booking := domain.Booking{BookingSummary: rows[0].summary()}
-	// благодаря сортировке услуги одного номера идут подряд
+	// благодаря сортировке услуги одного проживания идут подряд
 	var room *domain.BookedRoom
 	for _, row := range rows {
 		if !row.BookingRoomID.Valid {
@@ -92,6 +95,9 @@ func readBooking(ctx context.Context, db bookingQuerier, id string) (domain.Book
 				DateFrom:     row.DateFrom.Time,
 				DateTo:       row.DateTo.Time,
 				NightlyPrice: optional(row.NightlyPrice.Int64, row.NightlyPrice.Valid),
+				Status:       domain.StayStatus(row.StayStatus.String),
+				CheckedInAt:  optional(row.CheckedInAt.Time, row.CheckedInAt.Valid),
+				CheckedOutAt: optional(row.CheckedOutAt.Time, row.CheckedOutAt.Valid),
 			})
 			room = &booking.Rooms[len(booking.Rooms)-1]
 		}

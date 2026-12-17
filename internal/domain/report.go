@@ -9,13 +9,15 @@ type ReportPeriod struct {
 }
 
 type Arrival struct {
-	BookingID string
-	UserID    string
-	HotelID   string
-	RoomID    string
-	Number    int32
-	DateFrom  time.Time
-	DateTo    time.Time
+	BookingID     string
+	UserID        string
+	HotelID       string
+	RoomID        string
+	Number        int32
+	DateFrom      time.Time
+	DateTo        time.Time
+	BookingRoomID string
+	StayStatus    StayStatus
 }
 
 type PendingBooking struct {

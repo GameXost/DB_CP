@@ -55,8 +55,8 @@ func New(svc *service.Service, log *slog.Logger, openAPI []byte, swagger http.Ha
 		r.Post("/{id}/pay", i.transitionBooking(domain.Pay))
 		r.Post("/{id}/cancel", i.transitionBooking(domain.Cancel))
 		r.Post("/{id}/refund", i.transitionBooking(domain.Refund))
-		r.Post("/{id}/check-in", i.transitionBooking(domain.CheckIn))
-		r.Post("/{id}/check-out", i.transitionBooking(domain.CheckOut))
+		r.Post("/{id}/check-in", i.transitionStay(domain.CheckIn))
+		r.Post("/{id}/check-out", i.transitionStay(domain.CheckOut))
 	})
 
 	r.Get("/users", i.listUsers)

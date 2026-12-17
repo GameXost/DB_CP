@@ -56,6 +56,31 @@ func (i *Implementation) transitionBooking(action domain.BookingAction) http.Han
 	}
 }
 
+func (i *Implementation) transitionStay(action domain.StayAction) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		id, ok := pathID(w, r)
+		if !ok {
+			return
+		}
+		body, ok := readBody(w, r)
+		if !ok {
+			return
+		}
+		var input mapper.StayRequest
+		if len(body) > 0 {
+			if !decodeJSON(w, body, &input) {
+				return
+			}
+			if !domain.ValidID(input.BookingRoomID) {
+				fail(w, http.StatusBadRequest, "booking_room_id must be a UUID")
+				return
+			}
+		}
+		result, err := i.service.TransitionStay(r.Context(), id, input.BookingRoomID, action)
+		i.writeResult(w, r, http.StatusOK, mapper.Booking(result), err)
+	}
+}
+
 func readBookingAction(w http.ResponseWriter, r *http.Request, action domain.BookingAction) (domain.BookingAction, bool) {
 	body, ok := readBody(w, r)
 	if !ok || len(body) == 0 {

@@ -28,6 +28,21 @@ type RoomStay struct {
 	Services []ServiceRequest
 }
 
+type StayStatus string
+
+const (
+	StayNotCheckedIn StayStatus = "not_checked_in"
+	StayCheckedIn    StayStatus = "checked_in"
+	StayCheckedOut   StayStatus = "checked_out"
+)
+
+type StayAction string
+
+const (
+	CheckIn  StayAction = "check-in"
+	CheckOut StayAction = "check-out"
+)
+
 type BookedRoom struct {
 	ID           string
 	RoomID       string
@@ -36,6 +51,9 @@ type BookedRoom struct {
 	DateFrom     time.Time
 	DateTo       time.Time
 	NightlyPrice *int64
+	Status       StayStatus
+	CheckedInAt  *time.Time
+	CheckedOutAt *time.Time
 	Services     []BookedService
 }
 

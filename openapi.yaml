@@ -2,7 +2,7 @@
 openapi: 3.0.3
 info:
   title: Hotel Booking API
-  version: 1.0.0
+  version: 1.1.0
   description: Find rooms, book stays with services, and manage payment, cancellation,
     refunds, check-in and check-out. The server calculates all amounts in integer kopecks.
 servers:
@@ -112,6 +112,7 @@ paths:
       - Bookings
       summary: Create a booking with rooms and services
       description: All rooms must belong to one hotel and may have different stay dates.
+        A room can occur more than once if its stay periods do not overlap.
         The booking and its payment start as pending. The total includes all nights
         and selected services. The demo request costs 1,010,000 kopecks.
       responses:
@@ -265,8 +266,9 @@ paths:
       - Bookings
       summary: Refund a confirmed booking and release its rooms
       description: >-
-        The booking becomes cancelled. The payment becomes refunded
-        and retains its original paid_at timestamp.
+        A refund is available until the first check-in. Checking out does not
+        restore eligibility. A successful refund cancels the booking, sets the
+        payment status to refunded and retains the original paid_at timestamp.
       responses:
         '200':
           "$ref": "#/components/responses/BookingUpdated"
@@ -282,9 +284,14 @@ paths:
     post:
       tags:
       - Bookings
-      summary: Check in a guest
+      summary: Check in for one stay
       description: >-
-        The booking moves from confirmed to checked_in. The payment remains paid.
+        Use rooms[].id from the booking to identify the stay. Only this stay
+        moves to checked_in. The booking remains confirmed and the payment remains paid.
+        An open stay in the same room under any booking causes a 409 response.
+        For a booking with one stay, the body can be omitted.
+      requestBody:
+        "$ref": "#/components/requestBodies/Stay"
       responses:
         '200':
           "$ref": "#/components/responses/BookingUpdated"
@@ -300,9 +307,13 @@ paths:
     post:
       tags:
       - Bookings
-      summary: Complete a stay
+      summary: Check out of one stay
       description: >-
-        The booking moves from checked_in to completed. The payment remains paid.
+        Use rooms[].id to move a checked_in stay to checked_out. The booking
+        becomes completed when all stays have ended. The payment remains paid.
+        For a booking with one stay, the body can be omitted.
+      requestBody:
+        "$ref": "#/components/requestBodies/Stay"
       responses:
         '200':
           "$ref": "#/components/responses/BookingUpdated"
@@ -883,6 +894,21 @@ paths:
               schema:
                 "$ref": "#/components/schemas/Error"
 components:
+  requestBodies:
+    Stay:
+      description: Required for multiple stays. Use the stay ID even when the same room is booked twice.
+      required: false
+      content:
+        application/json:
+          schema:
+            type: object
+            additionalProperties: false
+            required: [booking_room_id]
+            properties:
+              booking_room_id:
+                type: string
+                format: uuid
+                description: ID of the booking_rooms row, returned as rooms[].id.
   responses:
     BookingUpdated:
       description: Updated booking and payment
@@ -897,13 +923,13 @@ components:
           schema:
             "$ref": "#/components/schemas/Error"
     BookingNotFound:
-      description: Booking not found
+      description: Booking or stay not found in this booking
       content:
         application/json:
           schema:
             "$ref": "#/components/schemas/Error"
     BookingConflict:
-      description: The current booking or payment status does not allow this operation
+      description: The current booking, payment or stay status does not allow this operation
       content:
         application/json:
           schema:
@@ -965,9 +991,14 @@ components:
       enum:
       - pending
       - confirmed
-      - checked_in
       - completed
       - cancelled
+    StayStatus:
+      type: string
+      enum:
+      - not_checked_in
+      - checked_in
+      - checked_out
     Payment:
       type: object
       nullable: true
@@ -1097,6 +1128,7 @@ components:
         id:
           type: string
           format: uuid
+          description: Stay ID to use as booking_room_id for check-in and check-out.
         room_id:
           type: string
           format: uuid
@@ -1117,6 +1149,18 @@ components:
           format: int64
           nullable: true
           description: Nightly rate when booked. Older stays may have no recorded rate.
+        status:
+          "$ref": "#/components/schemas/StayStatus"
+        checked_in_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Recorded check-in time. Null before check-in or if the original time is unknown.
+        checked_out_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Recorded check-out time. Null before check-out or if the original time is unknown.
         services:
           type: array
           items:
@@ -1129,6 +1173,9 @@ components:
       - date_from
       - date_to
       - nightly_price
+      - status
+      - checked_in_at
+      - checked_out_at
       - services
     Booking:
       allOf:
@@ -1339,6 +1386,11 @@ components:
     ArrivalReportRow:
       type: object
       properties:
+        booking_room_id:
+          type: string
+          format: uuid
+        stay_status:
+          "$ref": "#/components/schemas/StayStatus"
         booking_id:
           type: string
           format: uuid
@@ -1361,6 +1413,8 @@ components:
           type: string
           format: date
       required:
+      - booking_room_id
+      - stay_status
       - booking_id
       - user_id
       - hotel_id

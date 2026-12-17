@@ -15,6 +15,9 @@ var createBookingSQL string
 //go:embed queries/transition-booking.sql
 var transitionBookingSQL string
 
+//go:embed queries/transition-stay.sql
+var transitionStaySQL string
+
 //go:embed queries/booking.sql
 var bookingDetailsSQL string
 
@@ -42,6 +45,17 @@ func (s *Store) TransitionBooking(ctx context.Context, id string, action domain.
 			"action":     string(action),
 		})
 		return id, err
+	})
+}
+
+func (s *Store) TransitionStay(ctx context.Context, bookingID, bookingRoomID string, action domain.StayAction) (domain.Booking, error) {
+	return s.changeBooking(ctx, func(tx pgx.Tx) (string, error) {
+		_, err := tx.Exec(ctx, transitionStaySQL, pgx.StrictNamedArgs{
+			"booking_id":      bookingID,
+			"booking_room_id": nullableString(bookingRoomID),
+			"action":          string(action),
+		})
+		return bookingID, err
 	})
 }
 
