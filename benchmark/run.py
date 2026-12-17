@@ -70,9 +70,14 @@ def measure(phase, queries, results, writer):
 def benchmark(rows):
     compose("up", "-d", "--wait", "postgres")
     psql((ROOT / "benchmark/generate.sql").read_text(encoding="utf-8"), "-v", f"rows={rows}")
-    compose("run", "-T", "--build", "--rm", "--no-deps", "migrate", "sh", "-ec",
-            "goose -dir /migrations postgres 'sslmode=disable' up-to 23 && "
-            "psql -X -v ON_ERROR_STOP=1 -f /grants.sql")
+    compose("run", "-T", "--build", "--rm", "--no-deps", "migrate")
+    # обе серии используют текущие таблицы, представления и запросы
+    indexes = ("booking_rooms_booking_id_idx", "booking_rooms_date_from_idx", "booking_rooms_departure_idx")
+    definitions = psql("SELECT pg_get_indexdef(indexrelid) || ';' FROM pg_index "
+                       f"WHERE indexrelid::regclass::text IN {indexes} ORDER BY indexrelid;")
+    if len(definitions.splitlines()) != len(indexes):
+        raise RuntimeError("не найдены индексы для сравнения")
+    psql("DROP INDEX " + ", ".join(indexes) + ";")
     psql("VACUUM (ANALYZE);")
     count = int(psql("SELECT count(*) FROM booking_rooms;"))
     if count != rows + 2000:
@@ -102,8 +107,7 @@ def benchmark(rows):
         writer.writerow(["phase", "query", "run", "ms", "shared_hit", "shared_read", "wal_bytes"])
         measure("before", queries, results, writer)
         # между замерами меняем только индексы
-        compose("run", "-T", "--rm", "--no-deps", "migrate",
-                "goose", "-dir", "/migrations", "postgres", "sslmode=disable", "up-to", "26")
+        psql(definitions)
         measure("after", queries, results, writer)
 
     sizes = psql("""SELECT indexrelid::regclass, pg_relation_size(indexrelid)
