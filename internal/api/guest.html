@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Бронирование номеров</title>
+<link rel="stylesheet" href="/web/guest.css">
+<script type="module" src="/web/guest.js"></script>
+
+<header>
+  <h1>Бронирование номеров</h1>
+  <button type="button" class="secondary" id="profileButton" disabled>Профиль</button>
+</header>
+<form id="search">
+  <label>Отель<select id="hotel" required></select></label>
+  <label>Заезд<input type="date" id="arrival" required></label>
+  <label>Выезд<input type="date" id="departure" required></label>
+  <button>Найти номера</button>
+</form>
+<p class="error" id="error" role="alert"></p>
+
+<section>
+  <div class="heading"><h2>Свободные номера</h2><small id="address"></small></div>
+  <div class="panel">
+    <table aria-label="Свободные номера">
+      <thead><tr><th>Тип номера</th><th>Номер</th><th>Мест</th><th>За ночь</th><th id="period">Итого</th><th></th></tr></thead>
+      <tbody id="rooms"></tbody>
+    </table>
+  </div>
+  <a href="#draft" id="toDraft" hidden></a>
+</section>
+
+<section id="draft" hidden>
+  <div class="heading"><h2>Состав брони</h2><small id="draftHotel"></small></div>
+  <div class="panel">
+    <div id="items"></div>
+    <div class="summary">
+      <div aria-live="polite"><strong id="total"></strong><small id="owner"></small></div>
+      <button id="book">Забронировать</button>
+    </div>
+  </div>
+  <p class="error" id="draftError" role="alert"></p>
+</section>
+
+<div class="heading"><h2>Мои брони</h2><small>Демо-оплата без списания денег</small></div>
+<div class="panel">
+  <table aria-label="Мои брони">
+    <thead><tr><th>Бронь и отель</th><th>Номера и даты</th><th>Сумма</th><th>Статус</th><th></th></tr></thead>
+    <tbody id="bookings"></tbody>
+  </table>
+</div>
+<button id="more" class="secondary" hidden>Показать ещё</button>
+<p class="error" id="historyError" role="alert"></p>
+
+<dialog id="roomDialog" aria-labelledby="roomTitle">
+  <header><h2 id="roomTitle"></h2><button class="close" aria-label="Закрыть">×</button></header>
+  <form id="roomOptions">
+    <div class="pair">
+      <label>Заезд<input id="from" type="date" required></label>
+      <label>Выезд<input id="to" type="date" required></label>
+    </div>
+    <label>Питание<select id="meal"></select></label>
+    <div id="extras"></div>
+    <p role="alert" class="error" id="roomError"></p>
+    <div class="footer"><strong id="roomTotal"></strong><button>Сохранить</button></div>
+  </form>
+</dialog>
+
+<dialog id="profile" aria-labelledby="profileTitle">
+  <header><h2 id="profileTitle">Профиль гостя</h2><button class="close" aria-label="Закрыть">×</button></header>
+  <div class="profilePicker">
+    <select id="profiles" aria-label="Профили в этом браузере"></select>
+    <button id="newProfile" class="secondary">Создать профиль</button>
+  </div>
+  <form id="contacts">
+    <label>Имя<input id="name" autocomplete="name" required pattern=".*\S.*"></label>
+    <label>Электронная почта<input id="email" autocomplete="email" type="email"></label>
+    <label>Телефон<input id="phone" type="tel" autocomplete="tel" pattern="[+]?[0-9]{7,15}" title="От 7 до 15 цифр, можно с плюсом в начале"></label>
+    <small id="profileHint"></small>
+    <p class="error" id="profileError" role="alert"></p>
+    <div class="footer">
+      <button type="button" class="link danger" id="removeProfile">Удалить профиль</button>
+      <button id="saveProfile">Сохранить</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="details" aria-labelledby="bookingTitle">
+  <header><h2 id="bookingTitle"></h2><button class="close" aria-label="Закрыть">×</button></header>
+  <div id="breakdown"></div>
+  <p class="error" id="stayError" role="alert"></p>
+</dialog>
+
+<dialog id="payment" aria-labelledby="payTitle">
+  <header><h2 id="payTitle">Оплата брони</h2><button class="close" aria-label="Закрыть">×</button></header>
+  <p id="payInfo"></p>
+  <small>Учебная оплата. Деньги не спишутся.</small>
+  <div class="footer">
+    <button id="fail" class="secondary">Имитировать отказ</button>
+    <button id="pay">Оплатить</button>
+  </div>
+</dialog>
+</html>

@@ -1,0 +1,127 @@
+:root { --ink: #1c292b; --muted: #607075; --line: #dfe6e5; --accent: #08665c }
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+body { margin: 0 auto; max-width: 1100px; padding: 42px 28px; background: #f6f8f8; color: var(--ink); font: 15px/1.45 system-ui, sans-serif; overflow-wrap: anywhere }
+header, .heading, .summary, .footer, .profilePicker, .actions { display: flex; align-items: center; justify-content: space-between; gap: 10px }
+body > header, .heading { flex-wrap: wrap }
+h1, h2, p { margin: 0 }
+h1 { font-size: 32px; letter-spacing: -.04em; font-weight: 680 }
+h2 { font-size: 21px; letter-spacing: -.025em; font-weight: 650 }
+.heading { margin: 34px 0 14px; align-items: baseline }
+small { display: block; color: var(--muted); font-weight: 400; font-size: 14px }
+.error:not(:empty) { color: #a52222; margin-top: 12px }
+#search { display: grid; grid-template-columns: 1.6fr 1fr 1fr auto; align-items: end; gap: 14px; margin-top: 24px }
+label { display: grid; gap: 7px; color: #465657; font-weight: 550; font-size: 14px; min-width: 0 }
+input, select, button { font: inherit; color: var(--ink); background: white; border-radius: 9px; padding: 0 13px; border: 1px solid #cfd9d8; height: 44px; min-width: 0 }
+label :is(input,select) { width: 100%; font-size: 15px; font-weight: 450 }
+input:hover, select:hover { border-color: #819a97 }
+input[readonly], select:disabled { background: #f6f8f8; color: var(--muted); opacity: 1 }
+:focus-visible { outline: 3px solid #8dcfc0; outline-offset: 2px }
+button, select:enabled { cursor: pointer }
+button { background: var(--accent); color: white; border: 0; font-weight: 600; padding: 0 22px }
+button:hover { background: #054c45 }
+button:disabled { opacity: .5; cursor: wait }
+.secondary { background: white; color: #465657; border: 1px solid var(--line); padding-inline: 14px }
+.secondary:hover { background: #f1f7f6; border-color: #b4c7c3; color: var(--accent) }
+.link, .close { background: none; padding: 0; color: var(--accent); height: auto; font-weight: 500 }
+.link:hover, .close:hover { background: none; text-decoration: underline }
+.danger { color: #9e4031 }
+.close { color: var(--muted); font-size: 24px; width: 32px; flex-shrink: 0 }
+.close:hover { color: var(--ink); text-decoration: none }
+#profileButton { max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; height: 38px }
+.panel { background: white; border-radius: 14px; border: 1px solid var(--line); overflow: hidden }
+table { border-collapse: collapse; width: 100%; text-align: left; font-variant-numeric: tabular-nums }
+th, td, .item, .summary { padding: 15px 18px }
+th { color: var(--muted); font-weight: 500; font-size: 13px; padding-block: 12px; background: #fbfcfc }
+td, .item + .item, .summary { border-top: 1px solid #e9eeed }
+td:first-child, #rooms td:nth-child(5), #bookings td:nth-child(3), .item > div:first-child { font-weight: 600 }
+td:last-child { text-align: right }
+td:only-child { font-weight: 400; text-align: center; color: var(--muted); border: 0; padding: 25px }
+table:has(td:only-child) thead { display: none }
+td select, td button, .item button { font-size: 14px; height: 37px; padding: 0 13px }
+td select { min-width: 84px }
+#rooms button { color: var(--accent); background: #e6f4ef; padding-inline: 20px }
+#rooms button:hover { background: #cdebe1 }
+#toDraft { display: none }
+.item { display: grid; grid-template-columns: 1fr 2fr auto auto; gap: 22px; align-items: center }
+.item > small { text-wrap: balance }
+.item small, .summary small { margin-top: 3px }
+.item .link { padding-inline: 5px }
+.summary { background: #f3faf7 }
+.summary strong { font-size: 18px }
+.actions { justify-content: flex-end; gap: 8px; flex-wrap: wrap }
+#bookings .link { display: block; font-size: 13px; height: auto; padding: 3px 0; text-align: left; text-decoration: underline; text-underline-offset: 3px }
+.periods p { white-space: nowrap; font-size: 14px }
+.periods p + p { margin-top: 4px }
+.status { display: inline-block; font-size: 13px; font-weight: 550; padding: 5px 10px; border-radius: 20px; color: #58666a; background: #f0f3f4 }
+.pending { background: #fff4dc; color: #8b5500 }
+.confirmed, .checked_in { background: #e6f4ef; color: var(--accent) }
+#more { display: block; margin: 16px auto 0 }
+dialog { width: min(480px, 100% - 28px); border: none; border-radius: 16px; padding: 24px; color: inherit; box-shadow: 0 12px 50px #08272022 }
+dialog::backdrop { background: #10252260 }
+dialog header { margin-bottom: 18px }
+dialog form { display: grid; gap: 14px }
+.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px }
+.profilePicker { margin-bottom: 16px }
+#profiles { flex: 1 }
+#extras label { grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; padding: 10px 0; cursor: pointer }
+#extras label + label { border-top: 1px solid var(--line) }
+#extras input { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: var(--accent); cursor: pointer }
+#extras span { color: var(--muted); font-weight: 400; white-space: nowrap }
+.footer { flex-wrap: wrap; margin-top: 8px }
+.footer:not(:has(button:not([hidden]))), #extras:empty, .error:empty { display: none }
+.footer button:last-child { margin-left: auto }
+#payment .footer { margin-top: 20px }
+#breakdown small, #payment small { margin-top: 5px; font-size: 13px }
+.stay { padding: 14px 0; margin-top: 14px; border-top: 1px solid var(--line); font-size: 14px }
+.stay + .stay { margin-top: 0 }
+.stay p { margin-top: 4px; color: var(--muted) }
+.stayActions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-top: 10px }
+.stayActions button { height: 36px; padding-inline: 14px }
+.stay:last-of-type { margin-bottom: 14px; border-bottom: 1px solid var(--line) }
+@media (max-width: 1010px) {
+  body { padding: 28px 18px }
+  th, td { padding: 12px 9px }
+  #search { gap: 10px }
+  .item { grid-template-columns: 1fr 1fr auto auto }
+}
+@media (max-width: 850px) {
+  h1 { font-size: 25px }
+  .heading { margin: 25px 0 10px; gap: 3px }
+  #search { grid-template-columns: repeat(2, minmax(0,1fr)); margin-top: 18px }
+  #search label:first-child, #search button { grid-column: 1 / -1 }
+  label :is(input,select) { font-size: 16px; padding: 0 8px }
+  thead { display: none }
+  table, tbody { display: block }
+  tr, .item { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 9px; padding: 16px }
+  tr + tr { border-top: 1px solid var(--line) }
+  td { padding: 0; border: none }
+  td:nth-child(even) { text-align: right }
+  td:last-child { grid-column: 1/-1; text-align: center }
+  .actions button, #rooms button { flex: 1; height: 41px }
+  #rooms button { width: 100% }
+  #rooms td:nth-child(3), #rooms td:nth-child(4), #bookings td:nth-child(2) { color: var(--muted); font-size: 14px }
+  #rooms td:nth-child(3)::before { content: "Мест — " }
+  #rooms td:nth-child(4)::after { content: " / ночь" }
+  #rooms td:nth-child(5)::after { content: " " attr(data-period); font-weight: 400 }
+  #rooms td:nth-child(5), #bookings td:nth-child(2), .item > small, .item .actions { grid-column: 1 / -1; text-align: left }
+  .item > strong { grid-area: 1 / 2 }
+  td:only-child { padding: 6px 0 }
+  td:has(.actions:empty) { display: none }
+}
+@media (max-width: 540px) {
+  body { padding: 20px 14px }
+  dialog { padding: 18px }
+  .heading, .summary, .profilePicker, .footer { flex-direction: column; align-items: stretch }
+  .summary, .footer { gap: 14px }
+  .footer button:last-child { margin-left: 0 }
+  #profiles { flex: auto; font-size: 16px }
+  #toDraft { display: block; position: sticky; bottom: 8px; padding: 10px; margin-top: 8px; background: #e6f4ef; color: var(--accent); border-radius: 9px; text-align: center; font-weight: 600; text-decoration: none }
+  #roomTotal { font-size: 18px }
+}
+@media (max-width: 365px) {
+  .pair { grid-template-columns: 1fr }
+  #search label { grid-column: 1/-1 }
+  .periods p { white-space: normal }
+  .actions button { flex: auto }
+}

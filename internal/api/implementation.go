@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"embed"
 	"encoding/json/v2"
 	"errors"
 	"io"
@@ -27,6 +28,9 @@ type errorResponse struct {
 	Error string `json:"error"`
 }
 
+//go:embed guest.html web
+var guestUI embed.FS
+
 func New(svc *service.Service, log *slog.Logger, openAPI []byte, swagger http.Handler) http.Handler {
 	i := &Implementation{service: svc, log: log}
 	r := chi.NewRouter()
@@ -37,6 +41,10 @@ func New(svc *service.Service, log *slog.Logger, openAPI []byte, swagger http.Ha
 	r.MethodNotAllowed(func(w http.ResponseWriter, _ *http.Request) {
 		fail(w, http.StatusMethodNotAllowed, "Method not allowed")
 	})
+	r.Get("/", func(w http.ResponseWriter, r *http.Request) {
+		http.ServeFileFS(w, r, guestUI, "guest.html")
+	})
+	r.Get("/web/{file}", http.FileServerFS(guestUI).ServeHTTP)
 	r.Get("/healthz", i.health)
 	r.Get("/openapi.yaml", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/yaml; charset=utf-8")
