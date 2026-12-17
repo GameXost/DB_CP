@@ -45,7 +45,7 @@ CREATE TABLE booking_rooms (
     date_from date NOT NULL,
     date_to date NOT NULL CHECK (date_to > date_from),
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-    CONSTRAINT aaa UNIQUE (room_id, booking_id)
+    CONSTRAINT booking_rooms_room_booking_key UNIQUE (room_id, booking_id)
 );
 
 CREATE TABLE payments (
