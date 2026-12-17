@@ -101,7 +101,9 @@ def benchmark(rows):
         writer = csv.writer(out, lineterminator="\n")
         writer.writerow(["phase", "query", "run", "ms", "shared_hit", "shared_read", "wal_bytes"])
         measure("before", queries, results, writer)
-        compose("run", "-T", "--rm", "--no-deps", "migrate")
+        # между замерами меняем только индексы
+        compose("run", "-T", "--rm", "--no-deps", "migrate",
+                "goose", "-dir", "/migrations", "postgres", "sslmode=disable", "up-to", "26")
         measure("after", queries, results, writer)
 
     sizes = psql("""SELECT indexrelid::regclass, pg_relation_size(indexrelid)
