@@ -31,9 +31,9 @@
   </g>
   <g data-parent="rooms" data-child="booking_rooms" data-kind="fk">
     <title>rooms → booking_rooms · 1 → 0..N</title>
-    <polyline points="1209.0,345 1209.0,426" fill="none" stroke="#4b697f" stroke-width="1.65" stroke-linejoin="round" />
-    <polygon fill="#4b697f" points="1209,426 1205,418 1213,418" />
-    <text x="1217.0" y="390.5" font-family="Arial, sans-serif" font-size="13" fill="#455d70" text-anchor="start" font-weight="700">1 → 0..N</text>
+    <polyline points="1209.0,345 1209.0,380" fill="none" stroke="#4b697f" stroke-width="1.65" stroke-linejoin="round" />
+    <polygon fill="#4b697f" points="1209,380 1205,372 1213,372" />
+    <text x="1217.0" y="367.5" font-family="Arial, sans-serif" font-size="13" fill="#455d70" text-anchor="start" font-weight="700">1 → 0..N</text>
   </g>
   <g data-parent="booking_rooms" data-child="booking_services" data-kind="fk">
     <title>booking_rooms → booking_services · 0..N ← 1</title>
@@ -167,27 +167,32 @@
     <text x="737" y="595" font-family="Arial, sans-serif" font-size="13" fill="#455d70" text-anchor="start">unit_price · цена на момент заказа</text>
   </g>
   <g id="booking_rooms">
-    <rect x="1070" y="430" width="278" height="232" rx="5" fill="#ffffff" stroke="#b6c5ce" />
-    <rect x="1070" y="430" width="278" height="54" rx="5" fill="#254e67" />
-    <text x="1083" y="455" font-family="Arial, sans-serif" font-size="21" fill="#ffffff" text-anchor="start" font-weight="700">booking_rooms</text>
-    <text x="1083" y="473" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="start">Номера и даты брони</text>
-    <text x="1083" y="507" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">id</text>
-    <text x="1229" y="507" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">uuid</text>
-    <text x="1335" y="505" font-family="Arial, sans-serif" font-size="12" fill="#455d70" text-anchor="end" font-weight="700">PK</text>
-    <text x="1083" y="528" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">booking_id</text>
-    <text x="1229" y="528" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">uuid</text>
-    <text x="1335" y="526" font-family="Arial, sans-serif" font-size="12" fill="#455d70" text-anchor="end" font-weight="700">FK</text>
-    <text x="1083" y="549" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">room_id</text>
-    <text x="1229" y="549" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">uuid</text>
-    <text x="1335" y="547" font-family="Arial, sans-serif" font-size="12" fill="#455d70" text-anchor="end" font-weight="700">FK</text>
-    <text x="1083" y="570" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">date_from</text>
-    <text x="1229" y="570" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">date</text>
-    <text x="1083" y="591" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">date_to</text>
-    <text x="1229" y="591" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">date</text>
-    <text x="1083" y="612" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">nightly_price</text>
-    <text x="1229" y="612" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">bigint?</text>
-    <line x1="1083" x2="1335" y1="618" y2="618" stroke="#d3dde4" />
-    <text x="1083" y="637" font-family="Arial, sans-serif" font-size="13" fill="#455d70" text-anchor="start">UQ (room_id, booking_id)</text>
+    <rect x="1070" y="384" width="278" height="278" rx="5" fill="#ffffff" stroke="#b6c5ce" />
+    <rect x="1070" y="384" width="278" height="54" rx="5" fill="#254e67" />
+    <text x="1083" y="409" font-family="Arial, sans-serif" font-size="21" fill="#ffffff" text-anchor="start" font-weight="700">booking_rooms</text>
+    <text x="1083" y="427" font-family="Arial, sans-serif" font-size="14" fill="#ffffff" text-anchor="start">Проживания по брони</text>
+    <text x="1083" y="461" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">id</text>
+    <text x="1229" y="461" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">uuid</text>
+    <text x="1335" y="459" font-family="Arial, sans-serif" font-size="12" fill="#455d70" text-anchor="end" font-weight="700">PK</text>
+    <text x="1083" y="482" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">booking_id</text>
+    <text x="1229" y="482" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">uuid</text>
+    <text x="1335" y="480" font-family="Arial, sans-serif" font-size="12" fill="#455d70" text-anchor="end" font-weight="700">FK</text>
+    <text x="1083" y="503" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">room_id</text>
+    <text x="1229" y="503" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">uuid</text>
+    <text x="1335" y="501" font-family="Arial, sans-serif" font-size="12" fill="#455d70" text-anchor="end" font-weight="700">FK</text>
+    <text x="1083" y="524" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">date_from</text>
+    <text x="1229" y="524" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">date</text>
+    <text x="1083" y="545" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">date_to</text>
+    <text x="1229" y="545" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">date</text>
+    <text x="1083" y="566" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">nightly_price</text>
+    <text x="1229" y="566" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">bigint?</text>
+    <text x="1083" y="587" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">status</text>
+    <text x="1229" y="587" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">text</text>
+    <text x="1083" y="608" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">checked_in_at</text>
+    <text x="1229" y="608" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">timestamptz?</text>
+    <text x="1083" y="629" font-family="Arial, sans-serif" font-size="15" fill="#172e42" text-anchor="start">checked_out_at</text>
+    <text x="1229" y="629" font-family="Arial, sans-serif" font-size="14" fill="#455d70" text-anchor="start">timestamptz?</text>
+    <line x1="1083" x2="1335" y1="635" y2="635" stroke="#d3dde4" />
     <text x="1083" y="654" font-family="Arial, sans-serif" font-size="13" fill="#455d70" text-anchor="start">date_to &gt; date_from</text>
   </g>
   <g id="users">
