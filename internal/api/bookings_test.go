@@ -12,7 +12,11 @@ import (
 
 	"hotelbooking/internal/api/mapper"
 	"hotelbooking/internal/domain"
-	"hotelbooking/internal/service"
+	"hotelbooking/internal/service/booking"
+	"hotelbooking/internal/service/hotel"
+	"hotelbooking/internal/service/report"
+	"hotelbooking/internal/service/room"
+	"hotelbooking/internal/service/user"
 	"hotelbooking/internal/store"
 
 	"github.com/jackc/pgx/v5"
@@ -34,6 +38,11 @@ func stayJSON(id string) string {
 
 func hasStatus(b mapper.BookingResponse, booking domain.BookingStatus, payment domain.PaymentStatus) bool {
 	return b.Status == booking && b.Payment != nil && b.Payment.Status == payment
+}
+
+func testHandler(i Implementation) http.Handler {
+	i.Log = slog.New(slog.DiscardHandler)
+	return i.Handler(nil, http.NotFoundHandler())
 }
 
 func request(h http.Handler, method, path, body string) *httptest.ResponseRecorder {
@@ -58,7 +67,7 @@ func call(t *testing.T, h http.Handler, method, path, body string, status int, o
 }
 
 func TestInvalidBooking(t *testing.T) {
-	h := New(nil, slog.New(slog.DiscardHandler), nil, http.NotFoundHandler())
+	h := testHandler(Implementation{})
 	body := fmt.Sprintf(bookingJSON, "10000000-0000-4000-8000-000000000001")
 	for _, invalid := range []string{`{"rooms":`, `{}`, strings.Replace(body, "2030-06-12", "2030-06-09", 1)} {
 		call(t, h, "POST", "/bookings", invalid, 400, nil)
@@ -66,7 +75,7 @@ func TestInvalidBooking(t *testing.T) {
 }
 
 func TestInvalidPhone(t *testing.T) {
-	h := New(nil, slog.New(slog.DiscardHandler), nil, http.NotFoundHandler())
+	h := testHandler(Implementation{})
 	for _, phone := range []string{"abc", "123456", "+1234567890123456", "12+345678"} {
 		body := fmt.Sprintf(`{"name":"Guest","phone":%q}`, phone)
 		call(t, h, "POST", "/users", body, 400, nil)
@@ -98,7 +107,15 @@ func TestPostgreSQLAPI(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Cleanup(pool.Close)
-		return New(service.New(store.New(pool)), slog.New(slog.DiscardHandler), nil, http.NotFoundHandler())
+		data := store.New(pool)
+		return testHandler(Implementation{
+			Bookings: booking.New(data),
+			Users:    user.New(data),
+			Rooms:    room.New(data),
+			Hotels:   hotel.New(data),
+			Reports:  report.New(data),
+			Ping:     data.Ping,
+		})
 	}
 	h, second := newAPI(), newAPI()
 

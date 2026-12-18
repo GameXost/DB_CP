@@ -13,15 +13,24 @@ import (
 	"unicode/utf8"
 
 	"hotelbooking/internal/domain"
-	"hotelbooking/internal/service"
+	"hotelbooking/internal/service/booking"
+	"hotelbooking/internal/service/hotel"
+	"hotelbooking/internal/service/report"
+	"hotelbooking/internal/service/room"
+	"hotelbooking/internal/service/user"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 )
 
 type Implementation struct {
-	service *service.Service
-	log     *slog.Logger
+	Bookings *booking.Service
+	Users    *user.Service
+	Rooms    *room.Service
+	Hotels   *hotel.Service
+	Reports  *report.Service
+	Ping     func(context.Context) error
+	Log      *slog.Logger
 }
 
 type errorResponse struct {
@@ -31,8 +40,7 @@ type errorResponse struct {
 //go:embed guest.html web
 var guestUI embed.FS
 
-func New(svc *service.Service, log *slog.Logger, openAPI []byte, swagger http.Handler) http.Handler {
-	i := &Implementation{service: svc, log: log}
+func (i *Implementation) Handler(openAPI []byte, swagger http.Handler) http.Handler {
 	r := chi.NewRouter()
 	r.Use(middleware.RequestID, i.logRequest, middleware.Recoverer)
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
@@ -99,7 +107,7 @@ func (i *Implementation) logRequest(next http.Handler) http.Handler {
 		start := time.Now()
 		writer := middleware.NewWrapResponseWriter(w, r.ProtoMajor)
 		next.ServeHTTP(writer, r)
-		i.log.Info("http request", "method", r.Method, "path", r.URL.Path,
+		i.Log.Info("http request", "method", r.Method, "path", r.URL.Path,
 			"status", writer.Status(), "duration_ms", time.Since(start).Milliseconds(),
 			"request_id", middleware.GetReqID(r.Context()))
 	})
@@ -108,7 +116,7 @@ func (i *Implementation) logRequest(next http.Handler) http.Handler {
 func (i *Implementation) health(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 	defer cancel()
-	if err := i.service.Ping(ctx); err != nil {
+	if err := i.Ping(ctx); err != nil {
 		fail(w, http.StatusServiceUnavailable, "Database unavailable")
 		return
 	}
@@ -154,7 +162,7 @@ func (i *Implementation) operationError(w http.ResponseWriter, r *http.Request, 
 }
 
 func (i *Implementation) internalError(w http.ResponseWriter, r *http.Request, err error) {
-	i.log.Error("request failed", "error", err, "request_id", middleware.GetReqID(r.Context()))
+	i.Log.Error("request failed", "error", err, "request_id", middleware.GetReqID(r.Context()))
 	fail(w, http.StatusInternalServerError, "Internal server error")
 }
 

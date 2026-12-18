@@ -28,7 +28,7 @@ func (i *Implementation) arrivals(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rows, err := i.service.Arrivals(r.Context(), period)
+	rows, err := i.Reports.Arrivals(r.Context(), period)
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(rows, mapper.Arrival), err)
 }
 
@@ -37,7 +37,7 @@ func (i *Implementation) pendingBookings(w http.ResponseWriter, r *http.Request)
 	if !ok {
 		return
 	}
-	rows, err := i.service.PendingBookings(r.Context(), page)
+	rows, err := i.Reports.PendingBookings(r.Context(), page)
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(rows, mapper.PendingBooking), err)
 }
 
@@ -46,7 +46,7 @@ func (i *Implementation) serviceSales(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rows, err := i.service.ServiceSales(r.Context(), period)
+	rows, err := i.Reports.ServiceSales(r.Context(), period)
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(rows, mapper.ServiceSale), err)
 }
 
@@ -55,7 +55,7 @@ func (i *Implementation) repeatGuests(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	rows, err := i.service.RepeatGuests(r.Context(), page)
+	rows, err := i.Reports.RepeatGuests(r.Context(), page)
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(rows, mapper.RepeatGuest), err)
 }
 
@@ -64,7 +64,7 @@ func (i *Implementation) hotelOccupancy(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	rows, err := i.service.HotelOccupancy(r.Context(), period)
+	rows, err := i.Reports.HotelOccupancy(r.Context(), period)
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(rows, mapper.Occupancy), err)
 }
 
@@ -73,7 +73,7 @@ func (i *Implementation) monthlyRevenue(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return
 	}
-	rows, err := i.service.MonthlyRevenue(r.Context(), page)
+	rows, err := i.Reports.MonthlyRevenue(r.Context(), page)
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(rows, mapper.RevenueMonth), err)
 }
 

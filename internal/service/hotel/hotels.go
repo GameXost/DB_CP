@@ -1,4 +1,4 @@
-package service
+package hotel
 
 import (
 	"context"

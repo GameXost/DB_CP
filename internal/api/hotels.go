@@ -12,7 +12,7 @@ func (i *Implementation) listHotels(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	hotels, err := i.service.ListHotels(r.Context(), domain.HotelFilter{
+	hotels, err := i.Hotels.ListHotels(r.Context(), domain.HotelFilter{
 		ListOptions: opts, Search: r.Form.Get("q"),
 	})
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(hotels, mapper.Hotel), err)
@@ -24,7 +24,7 @@ func (i *Implementation) listRoomTypes(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.Form
-	types, err := i.service.ListRoomTypes(r.Context(), domain.RoomTypeFilter{
+	types, err := i.Hotels.ListRoomTypes(r.Context(), domain.RoomTypeFilter{
 		ListOptions: opts, Search: q.Get("q"), HotelID: q.Get("hotel_id"),
 	})
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(types, mapper.RoomType), err)
@@ -36,7 +36,7 @@ func (i *Implementation) listServices(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.Form
-	services, err := i.service.ListServices(r.Context(), domain.ServiceFilter{
+	services, err := i.Hotels.ListServices(r.Context(), domain.ServiceFilter{
 		ListOptions: opts, Search: q.Get("q"), HotelID: q.Get("hotel_id"), Kind: q.Get("kind"),
 	})
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(services, mapper.HotelService), err)

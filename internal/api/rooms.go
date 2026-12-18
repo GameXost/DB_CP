@@ -13,7 +13,7 @@ func (i *Implementation) listRooms(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	q := r.Form
-	rooms, err := i.service.ListRooms(r.Context(), domain.RoomFilter{
+	rooms, err := i.Rooms.ListRooms(r.Context(), domain.RoomFilter{
 		ListOptions: opts, HotelID: q.Get("hotel_id"), RoomTypeID: q.Get("room_type_id"),
 	})
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(rooms, mapper.Room), err)
@@ -24,7 +24,7 @@ func (i *Implementation) getRoom(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	room, err := i.service.GetRoom(r.Context(), id)
+	room, err := i.Rooms.GetRoom(r.Context(), id)
 	i.writeResult(w, r, http.StatusOK, mapper.Room(room), err)
 }
 
@@ -38,7 +38,7 @@ func (i *Implementation) createRoom(w http.ResponseWriter, r *http.Request) {
 		i.operationError(w, r, err)
 		return
 	}
-	room, err := i.service.CreateRoom(r.Context(), input)
+	room, err := i.Rooms.CreateRoom(r.Context(), input)
 	i.writeResult(w, r, http.StatusCreated, mapper.Room(room), err)
 }
 
@@ -51,7 +51,7 @@ func (i *Implementation) updateRoom(w http.ResponseWriter, r *http.Request) {
 	if !decodeBody(w, r, &body) || !validRoomNumber(w, body.Number) {
 		return
 	}
-	room, err := i.service.UpdateRoom(r.Context(), id, body.Number)
+	room, err := i.Rooms.UpdateRoom(r.Context(), id, body.Number)
 	i.writeResult(w, r, http.StatusOK, mapper.Room(room), err)
 }
 
@@ -60,7 +60,7 @@ func (i *Implementation) deleteRoom(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	err := i.service.DeleteRoom(r.Context(), id)
+	err := i.Rooms.DeleteRoom(r.Context(), id)
 	i.writeResult(w, r, http.StatusNoContent, nil, err)
 }
 

@@ -28,7 +28,7 @@ func (i *Implementation) createBooking(w http.ResponseWriter, r *http.Request) {
 		i.operationError(w, r, err)
 		return
 	}
-	result, err := i.service.CreateBooking(r.Context(), input)
+	result, err := i.Bookings.CreateBooking(r.Context(), input)
 	i.writeResult(w, r, http.StatusCreated, mapper.Booking(result), err)
 }
 
@@ -37,7 +37,7 @@ func (i *Implementation) getBooking(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	result, err := i.service.GetBooking(r.Context(), id)
+	result, err := i.Bookings.GetBooking(r.Context(), id)
 	i.writeResult(w, r, http.StatusOK, mapper.Booking(result), err)
 }
 
@@ -51,7 +51,7 @@ func (i *Implementation) transitionBooking(action domain.BookingAction) http.Han
 		if !ok {
 			return
 		}
-		result, err := i.service.TransitionBooking(r.Context(), id, requested)
+		result, err := i.Bookings.TransitionBooking(r.Context(), id, requested)
 		i.writeResult(w, r, http.StatusOK, mapper.Booking(result), err)
 	}
 }
@@ -76,7 +76,7 @@ func (i *Implementation) transitionStay(action domain.StayAction) http.HandlerFu
 				return
 			}
 		}
-		result, err := i.service.TransitionStay(r.Context(), id, input.BookingRoomID, action)
+		result, err := i.Bookings.TransitionStay(r.Context(), id, input.BookingRoomID, action)
 		i.writeResult(w, r, http.StatusOK, mapper.Booking(result), err)
 	}
 }
@@ -122,7 +122,7 @@ func (i *Implementation) listBookings(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusBadRequest, "Unsupported sort field")
 		return
 	}
-	rows, err := i.service.ListBookings(r.Context(), domain.BookingFilter{
+	rows, err := i.Bookings.ListBookings(r.Context(), domain.BookingFilter{
 		Page: page, UserID: userID, Status: status, Sort: sort,
 	})
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(rows, mapper.BookingSummary), err)
@@ -139,7 +139,7 @@ func (i *Implementation) availableRooms(w http.ResponseWriter, r *http.Request) 
 		fail(w, http.StatusBadRequest, "Use a valid hotel UUID and dates with date_to after date_from")
 		return
 	}
-	rows, err := i.service.AvailableRooms(r.Context(), domain.Availability{
+	rows, err := i.Bookings.AvailableRooms(r.Context(), domain.Availability{
 		Page: page, HotelID: hotel, Start: from, End: to,
 	})
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(rows, mapper.AvailableRoom), err)

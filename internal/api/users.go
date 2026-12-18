@@ -17,7 +17,7 @@ func (i *Implementation) listUsers(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	users, err := i.service.ListUsers(r.Context(), domain.UserFilter{
+	users, err := i.Users.ListUsers(r.Context(), domain.UserFilter{
 		ListOptions: opts, Search: r.Form.Get("q"),
 	})
 	i.writeResult(w, r, http.StatusOK, mapper.Slice(users, mapper.User), err)
@@ -28,7 +28,7 @@ func (i *Implementation) getUser(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	user, err := i.service.GetUser(r.Context(), id)
+	user, err := i.Users.GetUser(r.Context(), id)
 	i.writeResult(w, r, http.StatusOK, mapper.User(user), err)
 }
 
@@ -42,7 +42,7 @@ func (i *Implementation) createUser(w http.ResponseWriter, r *http.Request) {
 		i.operationError(w, r, err)
 		return
 	}
-	user, err := i.service.CreateUser(r.Context(), input)
+	user, err := i.Users.CreateUser(r.Context(), input)
 	i.writeResult(w, r, http.StatusCreated, mapper.User(user), err)
 }
 
@@ -55,7 +55,7 @@ func (i *Implementation) updateUser(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	user, err := i.service.UpdateUser(r.Context(), id, body.Changes())
+	user, err := i.Users.UpdateUser(r.Context(), id, body.Changes())
 	i.writeResult(w, r, http.StatusOK, mapper.User(user), err)
 }
 
@@ -64,7 +64,7 @@ func (i *Implementation) deleteUser(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	err := i.service.DeleteUser(r.Context(), id)
+	err := i.Users.DeleteUser(r.Context(), id)
 	i.writeResult(w, r, http.StatusNoContent, nil, err)
 }
 

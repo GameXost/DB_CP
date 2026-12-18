@@ -12,7 +12,11 @@ import (
 	"time"
 
 	"hotelbooking/internal/api"
-	"hotelbooking/internal/service"
+	"hotelbooking/internal/service/booking"
+	"hotelbooking/internal/service/hotel"
+	"hotelbooking/internal/service/report"
+	"hotelbooking/internal/service/room"
+	"hotelbooking/internal/service/user"
 	"hotelbooking/internal/store"
 )
 
@@ -40,11 +44,19 @@ func run(logger *slog.Logger) error {
 	}
 
 	data := store.New(db)
-	svc := service.New(data)
+	handlers := api.Implementation{
+		Bookings: booking.New(data),
+		Users:    user.New(data),
+		Rooms:    room.New(data),
+		Hotels:   hotel.New(data),
+		Reports:  report.New(data),
+		Ping:     data.Ping,
+		Log:      logger,
+	}
 	swagger := http.FileServer(http.Dir(envOr("SWAGGER_DIR", "swagger-ui")))
 	server := &http.Server{
 		Addr:              envOr("HTTP_ADDR", ":8080"),
-		Handler:           api.New(svc, logger, spec, swagger),
+		Handler:           handlers.Handler(spec, swagger),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       15 * time.Second,
 		WriteTimeout:      30 * time.Second,
