@@ -20,4 +20,4 @@ docker compose up -d --build --wait
 
 При первом запуске миграции и демоданные загрузятся автоматически.
 
-[Страница гостя](http://localhost:8080/) · [Swagger UI](http://localhost:8080/docs) · [Схема БД](DATABASE.md)
+[Схема БД](DATABASE.md)
