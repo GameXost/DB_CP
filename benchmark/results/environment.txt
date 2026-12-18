@@ -5,7 +5,7 @@ bookings|102000
 payments|102000
 booking_rooms|102000
 
-booking_rooms_pkey|6299648
-booking_rooms_booking_id_idx|3235840
-booking_rooms_date_from_idx|778240
+booking_rooms_pkey|6275072
+booking_rooms_booking_idx|3235840
+booking_rooms_arrival_idx|778240
 booking_rooms_departure_idx|6029312

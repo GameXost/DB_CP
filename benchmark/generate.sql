@@ -1,11 +1,12 @@
 \set ON_ERROR_STOP on
 BEGIN;
+SET LOCAL search_path = public, pg_temp;
 
 -- загружаем историю в отдельную базу до установки триггеров бронирования
 DO $$
 BEGIN
     IF current_database() !~ '^hotel_bench_[a-f0-9]+$'
-       OR to_regclass('public.goose_db_version') IS NOT NULL THEN
+       OR to_regclass('goose_db_version') IS NOT NULL THEN
         RAISE EXCEPTION 'нужна временная база из benchmark/run.py до применения Goose';
     END IF;
 END;

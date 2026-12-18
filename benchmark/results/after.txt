@@ -1,70 +1,70 @@
 --- booking ---
-Sort  (cost=37.38..37.38 rows=1 width=249) (actual time=0.029..0.030 rows=1 loops=1)
+Sort  (cost=37.38..37.38 rows=1 width=249) (actual time=0.022..0.022 rows=1 loops=1)
   Sort Key: br.date_from, r.number, br.id, s.name, s.id
   Sort Method: quicksort  Memory: 25kB
   Buffers: shared hit=20
-  ->  Nested Loop Left Join  (cost=9.84..37.37 rows=1 width=249) (actual time=0.018..0.027 rows=1 loops=1)
+  ->  Nested Loop Left Join  (cost=9.84..37.37 rows=1 width=249) (actual time=0.013..0.020 rows=1 loops=1)
         Buffers: shared hit=20
-        ->  Nested Loop Left Join  (cost=9.70..37.21 rows=1 width=210) (actual time=0.017..0.026 rows=1 loops=1)
+        ->  Nested Loop Left Join  (cost=9.70..37.21 rows=1 width=210) (actual time=0.012..0.019 rows=1 loops=1)
               Buffers: shared hit=18
-              ->  Nested Loop Left Join  (cost=9.28..28.76 rows=1 width=182) (actual time=0.015..0.023 rows=1 loops=1)
+              ->  Nested Loop Left Join  (cost=9.28..28.76 rows=1 width=182) (actual time=0.010..0.017 rows=1 loops=1)
                     Buffers: shared hit=14
-                    ->  Nested Loop Left Join  (cost=8.87..20.32 rows=1 width=145) (actual time=0.012..0.020 rows=1 loops=1)
+                    ->  Nested Loop Left Join  (cost=8.87..20.32 rows=1 width=145) (actual time=0.009..0.016 rows=1 loops=1)
                           Buffers: shared hit=10
-                          ->  Index Scan using bookings_pkey on bookings b  (cost=0.42..8.44 rows=1 width=49) (actual time=0.003..0.004 rows=1 loops=1)
+                          ->  Index Scan using bookings_pkey on bookings b  (cost=0.42..8.44 rows=1 width=49) (actual time=0.002..0.003 rows=1 loops=1)
                                 Index Cond: (id = '40fc0bf8-38ff-1661-21fe-11dfef26df51'::uuid)
                                 Buffers: shared hit=4
-                          ->  Hash Join  (cost=8.45..11.87 rows=1 width=112) (actual time=0.008..0.016 rows=1 loops=1)
+                          ->  Hash Join  (cost=8.45..11.87 rows=1 width=112) (actual time=0.006..0.013 rows=1 loops=1)
                                 Hash Cond: (r.id = br.room_id)
                                 Buffers: shared hit=6
                                 ->  Seq Scan on rooms r  (cost=0.00..3.03 rows=103 width=36) (actual time=0.001..0.004 rows=103 loops=1)
                                       Buffers: shared hit=2
-                                ->  Hash  (cost=8.44..8.44 rows=1 width=92) (actual time=0.003..0.004 rows=1 loops=1)
+                                ->  Hash  (cost=8.44..8.44 rows=1 width=92) (actual time=0.002..0.002 rows=1 loops=1)
                                       Buckets: 1024  Batches: 1  Memory Usage: 9kB
                                       Buffers: shared hit=4
-                                      ->  Index Scan using booking_rooms_booking_id_idx on booking_rooms br  (cost=0.42..8.44 rows=1 width=92) (actual time=0.002..0.002 rows=1 loops=1)
+                                      ->  Index Scan using booking_rooms_booking_idx on booking_rooms br  (cost=0.42..8.44 rows=1 width=92) (actual time=0.001..0.002 rows=1 loops=1)
                                             Index Cond: (booking_id = '40fc0bf8-38ff-1661-21fe-11dfef26df51'::uuid)
                                             Buffers: shared hit=4
-                    ->  Index Scan using payments_booking_id_key on payments p  (cost=0.42..8.44 rows=1 width=53) (actual time=0.002..0.002 rows=1 loops=1)
+                    ->  Index Scan using payments_booking_id_key on payments p  (cost=0.42..8.44 rows=1 width=53) (actual time=0.001..0.001 rows=1 loops=1)
                           Index Cond: (booking_id = '40fc0bf8-38ff-1661-21fe-11dfef26df51'::uuid)
                           Buffers: shared hit=4
-              ->  Index Scan using booking_services_pkey on booking_services bs  (cost=0.42..8.44 rows=1 width=44) (actual time=0.002..0.002 rows=1 loops=1)
+              ->  Index Scan using booking_services_pkey on booking_services bs  (cost=0.42..8.44 rows=1 width=44) (actual time=0.001..0.002 rows=1 loops=1)
                     Index Cond: (booking_room_id = br.id)
                     Buffers: shared hit=4
-        ->  Index Scan using services_pkey on services s  (cost=0.14..0.16 rows=1 width=39) (actual time=0.000..0.000 rows=1 loops=1)
+        ->  Index Scan using services_pkey on services s  (cost=0.14..0.16 rows=1 width=39) (actual time=0.001..0.001 rows=1 loops=1)
               Index Cond: (id = bs.service_id)
               Buffers: shared hit=2
 Planning:
   Buffers: shared hit=32
-Planning Time: 0.177 ms
-Execution Time: 0.050 ms
+Planning Time: 0.161 ms
+Execution Time: 0.036 ms
 
 --- available ---
-Limit  (cost=244.96..244.97 rows=1 width=64) (actual time=0.042..0.043 rows=4 loops=1)
+Limit  (cost=247.08..247.09 rows=1 width=64) (actual time=0.049..0.050 rows=4 loops=1)
   Buffers: shared hit=136
-  ->  Sort  (cost=244.96..244.97 rows=1 width=64) (actual time=0.042..0.042 rows=4 loops=1)
+  ->  Sort  (cost=247.08..247.09 rows=1 width=64) (actual time=0.049..0.049 rows=4 loops=1)
         Sort Key: r.number
         Sort Method: quicksort  Memory: 25kB
         Buffers: shared hit=136
-        ->  Nested Loop  (cost=0.83..244.95 rows=1 width=64) (actual time=0.010..0.041 rows=4 loops=1)
+        ->  Nested Loop  (cost=0.83..247.07 rows=1 width=64) (actual time=0.013..0.047 rows=4 loops=1)
               Join Filter: (rt.id = r.room_type_id)
               Rows Removed by Join Filter: 4
               Buffers: shared hit=136
-              ->  Nested Loop Anti Join  (cost=0.83..243.46 rows=1 width=52) (actual time=0.009..0.039 rows=4 loops=1)
+              ->  Nested Loop Anti Join  (cost=0.83..245.58 rows=1 width=52) (actual time=0.011..0.044 rows=4 loops=1)
                     Buffers: shared hit=132
-                    ->  Seq Scan on rooms r  (cost=0.00..3.29 rows=20 width=52) (actual time=0.001..0.004 rows=20 loops=1)
-                          Filter: (hotel_id = '407f3bfa-3cb5-402e-b06c-dfd2e51b6710'::uuid)
+                    ->  Seq Scan on rooms r  (cost=0.00..3.29 rows=20 width=52) (actual time=0.002..0.004 rows=20 loops=1)
+                          Filter: (hotel_id = 'd252f02c-6564-4ebb-9cf8-be90084da5eb'::uuid)
                           Rows Removed by Filter: 83
                           Buffers: shared hit=2
-                    ->  Nested Loop  (cost=0.83..74.00 rows=17 width=16) (actual time=0.002..0.002 rows=1 loops=20)
+                    ->  Nested Loop  (cost=0.83..76.77 rows=18 width=16) (actual time=0.002..0.002 rows=1 loops=20)
                           Buffers: shared hit=130
-                          ->  Index Only Scan using booking_rooms_departure_idx on booking_rooms br  (cost=0.42..4.87 rows=19 width=32) (actual time=0.001..0.001 rows=1 loops=20)
+                          ->  Index Only Scan using booking_rooms_departure_idx on booking_rooms br  (cost=0.42..4.89 rows=20 width=32) (actual time=0.001..0.001 rows=1 loops=20)
                                 Index Cond: ((room_id = r.id) AND (date_to > '2026-08-27'::date))
                                 Filter: (date_from < '2026-08-29'::date)
                                 Rows Removed by Filter: 4
                                 Heap Fetches: 0
                                 Buffers: shared hit=62
-                          ->  Index Scan using bookings_pkey on bookings b  (cost=0.42..3.64 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=17)
+                          ->  Index Scan using bookings_pkey on bookings b  (cost=0.42..3.59 rows=1 width=16) (actual time=0.001..0.001 rows=1 loops=17)
                                 Index Cond: (id = br.booking_id)
                                 Filter: (status <> 'cancelled'::text)
                                 Rows Removed by Filter: 0
@@ -73,22 +73,22 @@ Limit  (cost=244.96..244.97 rows=1 width=64) (actual time=0.042..0.043 rows=4 lo
                     Buffers: shared hit=4
 Planning:
   Buffers: shared hit=23
-Planning Time: 0.100 ms
-Execution Time: 0.049 ms
+Planning Time: 0.170 ms
+Execution Time: 0.058 ms
 
 --- arrivals ---
-Limit  (cost=70.38..70.40 rows=5 width=104) (actual time=0.053..0.055 rows=30 loops=1)
+Limit  (cost=80.20..80.22 rows=6 width=104) (actual time=0.056..0.058 rows=30 loops=1)
   Buffers: shared hit=140
-  ->  Sort  (cost=70.38..70.40 rows=5 width=104) (actual time=0.052..0.053 rows=30 loops=1)
+  ->  Sort  (cost=80.20..80.22 rows=6 width=104) (actual time=0.056..0.057 rows=30 loops=1)
         Sort Key: br.date_from, r.hotel_id, r.number, br.id
         Sort Method: quicksort  Memory: 28kB
         Buffers: shared hit=140
-        ->  Hash Join  (cost=5.03..70.33 rows=5 width=104) (actual time=0.017..0.047 rows=30 loops=1)
+        ->  Hash Join  (cost=5.03..80.13 rows=6 width=104) (actual time=0.018..0.049 rows=30 loops=1)
               Hash Cond: (br.room_id = r.id)
               Buffers: shared hit=140
-              ->  Nested Loop  (cost=0.71..65.99 rows=5 width=84) (actual time=0.005..0.031 rows=30 loops=1)
+              ->  Nested Loop  (cost=0.71..75.79 rows=6 width=84) (actual time=0.005..0.033 rows=30 loops=1)
                     Buffers: shared hit=138
-                    ->  Index Scan using booking_rooms_date_from_idx on booking_rooms br  (cost=0.29..15.37 rows=6 width=68) (actual time=0.003..0.006 rows=33 loops=1)
+                    ->  Index Scan using booking_rooms_arrival_idx on booking_rooms br  (cost=0.29..16.73 rows=7 width=68) (actual time=0.003..0.006 rows=33 loops=1)
                           Index Cond: ((date_from >= '2026-08-27'::date) AND (date_from < '2026-08-29'::date))
                           Buffers: shared hit=6
                     ->  Index Scan using bookings_pkey on bookings b  (cost=0.42..8.44 rows=1 width=32) (actual time=0.001..0.001 rows=1 loops=33)
@@ -99,34 +99,34 @@ Limit  (cost=70.38..70.40 rows=5 width=104) (actual time=0.053..0.055 rows=30 lo
               ->  Hash  (cost=3.03..3.03 rows=103 width=36) (actual time=0.011..0.011 rows=103 loops=1)
                     Buckets: 1024  Batches: 1  Memory Usage: 15kB
                     Buffers: shared hit=2
-                    ->  Seq Scan on rooms r  (cost=0.00..3.03 rows=103 width=36) (actual time=0.001..0.005 rows=103 loops=1)
+                    ->  Seq Scan on rooms r  (cost=0.00..3.03 rows=103 width=36) (actual time=0.001..0.006 rows=103 loops=1)
                           Buffers: shared hit=2
 Planning:
   Buffers: shared hit=26
-Planning Time: 0.117 ms
-Execution Time: 0.064 ms
+Planning Time: 0.125 ms
+Execution Time: 0.067 ms
 
 --- service-sales ---
-Limit  (cost=100.64..100.65 rows=4 width=95) (actual time=0.095..0.096 rows=5 loops=1)
+Limit  (cost=119.11..119.13 rows=5 width=95) (actual time=0.091..0.092 rows=5 loops=1)
   Buffers: shared hit=336
-  ->  Sort  (cost=100.64..100.65 rows=4 width=95) (actual time=0.095..0.095 rows=5 loops=1)
+  ->  Sort  (cost=119.11..119.13 rows=5 width=95) (actual time=0.091..0.092 rows=5 loops=1)
         Sort Key: (sum(((bs.unit_price)::numeric * (bs.quantity)::numeric))) DESC, bs.service_id
         Sort Method: quicksort  Memory: 25kB
         Buffers: shared hit=336
-        ->  GroupAggregate  (cost=100.46..100.60 rows=4 width=95) (actual time=0.087..0.091 rows=5 loops=1)
+        ->  GroupAggregate  (cost=118.88..119.06 rows=5 width=95) (actual time=0.086..0.090 rows=5 loops=1)
               Group Key: s.hotel_id, bs.service_id, s.name
               Buffers: shared hit=336
-              ->  Sort  (cost=100.46..100.47 rows=4 width=67) (actual time=0.082..0.084 rows=30 loops=1)
+              ->  Sort  (cost=118.88..118.89 rows=5 width=67) (actual time=0.084..0.085 rows=30 loops=1)
                     Sort Key: s.hotel_id, bs.service_id, s.name
                     Sort Method: quicksort  Memory: 27kB
                     Buffers: shared hit=336
-                    ->  Nested Loop  (cost=1.27..100.42 rows=4 width=67) (actual time=0.010..0.076 rows=30 loops=1)
+                    ->  Nested Loop  (cost=1.27..118.82 rows=5 width=67) (actual time=0.005..0.080 rows=30 loops=1)
                           Buffers: shared hit=336
-                          ->  Nested Loop  (cost=0.85..66.67 rows=4 width=83) (actual time=0.009..0.049 rows=33 loops=1)
+                          ->  Nested Loop  (cost=0.85..76.64 rows=5 width=83) (actual time=0.004..0.042 rows=33 loops=1)
                                 Buffers: shared hit=204
-                                ->  Nested Loop  (cost=0.71..66.04 rows=4 width=44) (actual time=0.007..0.037 rows=33 loops=1)
+                                ->  Nested Loop  (cost=0.71..75.85 rows=5 width=44) (actual time=0.003..0.031 rows=33 loops=1)
                                       Buffers: shared hit=138
-                                      ->  Index Scan using booking_rooms_date_from_idx on booking_rooms br  (cost=0.29..15.37 rows=6 width=32) (actual time=0.004..0.007 rows=33 loops=1)
+                                      ->  Index Scan using booking_rooms_arrival_idx on booking_rooms br  (cost=0.29..16.73 rows=7 width=32) (actual time=0.002..0.004 rows=33 loops=1)
                                             Index Cond: ((date_from >= '2026-08-27'::date) AND (date_from < '2026-08-29'::date))
                                             Buffers: shared hit=6
                                       ->  Index Scan using booking_services_pkey on booking_services bs  (cost=0.42..8.44 rows=1 width=44) (actual time=0.001..0.001 rows=1 loops=33)
@@ -142,14 +142,14 @@ Limit  (cost=100.64..100.65 rows=4 width=95) (actual time=0.095..0.096 rows=5 lo
                                 Buffers: shared hit=132
 Planning:
   Buffers: shared hit=44
-Planning Time: 0.218 ms
-Execution Time: 0.109 ms
+Planning Time: 0.149 ms
+Execution Time: 0.101 ms
 
 --- insert ---
-Insert on bench_insert  (cost=0.00..202.24 rows=0 width=0) (actual time=9.181..9.182 rows=0 loops=1)
-  Buffers: shared hit=44166 read=4 dirtied=180 written=176, local hit=128
-  WAL: records=25175 bytes=2492530
-  ->  Seq Scan on batch  (cost=0.00..202.24 rows=7424 width=112) (actual time=0.003..0.216 rows=5000 loops=1)
+Insert on bench_insert  (cost=0.00..202.24 rows=0 width=0) (actual time=8.636..8.636 rows=0 loops=1)
+  Buffers: shared hit=44168 read=4 dirtied=181 written=177, local hit=128
+  WAL: records=25175 bytes=2497127
+  ->  Seq Scan on batch  (cost=0.00..202.24 rows=7424 width=112) (actual time=0.002..0.194 rows=5000 loops=1)
         Buffers: local hit=128
-Planning Time: 0.022 ms
-Execution Time: 9.189 ms
+Planning Time: 0.019 ms
+Execution Time: 8.641 ms

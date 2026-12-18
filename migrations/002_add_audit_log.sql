@@ -1,6 +1,6 @@
 BEGIN;
 
-CREATE TABLE public.audit_log (
+CREATE TABLE audit_log (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     entity_type text NOT NULL,
     entity_id uuid NOT NULL,
@@ -17,19 +17,19 @@ CREATE TABLE public.audit_log (
     new_price bigint,
     old_capacity integer,
     new_capacity integer,
-    old_kind public.service_kind,
-    new_kind public.service_kind,
+    old_kind service_kind,
+    new_kind service_kind,
     CONSTRAINT audit_log_operation_check CHECK (operation IN ('INSERT', 'UPDATE', 'DELETE'))
 );
 
 CREATE INDEX audit_log_entity_history_idx
-    ON public.audit_log (entity_type, entity_id, changed_at DESC);
+    ON audit_log (entity_type, entity_id, changed_at DESC);
 
-CREATE FUNCTION public.record_catalog_change()
+CREATE FUNCTION record_catalog_change()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = pg_catalog, pg_temp
+SET search_path = pg_catalog, public, pg_temp
 AS $$
 BEGIN
     IF TG_OP = 'UPDATE' AND OLD IS NOT DISTINCT FROM NEW THEN
@@ -37,7 +37,7 @@ BEGIN
     END IF;
 
     IF TG_TABLE_NAME = 'room_types' THEN
-        INSERT INTO public.audit_log (
+        INSERT INTO audit_log (
             entity_type, entity_id, operation, old_id, new_id, old_hotel_id, new_hotel_id,
             old_name, new_name, old_price, new_price, old_capacity, new_capacity
         ) VALUES (
@@ -45,7 +45,7 @@ BEGIN
             OLD.name, NEW.name, OLD.base_price, NEW.base_price, OLD.capacity, NEW.capacity
         );
     ELSE
-        INSERT INTO public.audit_log (
+        INSERT INTO audit_log (
             entity_type, entity_id, operation, old_id, new_id, old_hotel_id, new_hotel_id,
             old_name, new_name, old_price, new_price, old_kind, new_kind
         ) VALUES (
@@ -57,14 +57,14 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.record_catalog_change() FROM PUBLIC;
+REVOKE ALL ON FUNCTION record_catalog_change() FROM PUBLIC;
 
 CREATE TRIGGER audit_room_types
-    AFTER INSERT OR UPDATE OR DELETE ON public.room_types
-    FOR EACH ROW EXECUTE FUNCTION public.record_catalog_change();
+    AFTER INSERT OR UPDATE OR DELETE ON room_types
+    FOR EACH ROW EXECUTE FUNCTION record_catalog_change();
 
 CREATE TRIGGER audit_services
-    AFTER INSERT OR UPDATE OR DELETE ON public.services
-    FOR EACH ROW EXECUTE FUNCTION public.record_catalog_change();
+    AFTER INSERT OR UPDATE OR DELETE ON services
+    FOR EACH ROW EXECUTE FUNCTION record_catalog_change();
 
 COMMIT;

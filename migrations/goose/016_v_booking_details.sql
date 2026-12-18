@@ -1,6 +1,6 @@
 -- +goose Up
 -- платёж учитываем один раз по первому заезду
-CREATE OR REPLACE VIEW public.v_booking_details AS
+CREATE OR REPLACE VIEW v_booking_details AS
 SELECT b.id AS booking_id,
        b.status AS booking_status,
        u.name AS guest,
@@ -18,10 +18,10 @@ SELECT b.id AS booking_id,
        b.user_id
 FROM bookings b
 JOIN users u ON u.id = b.user_id
-JOIN public.booking_room_details br ON br.booking_id = b.id
+JOIN booking_room_details br ON br.booking_id = b.id
 JOIN room_types rt ON rt.id = br.room_type_id
 JOIN hotels h ON h.id = br.hotel_id
 LEFT JOIN payments p ON p.booking_id = b.id;
 
 -- +goose Down
-DROP VIEW public.v_booking_details;
+DROP VIEW v_booking_details;

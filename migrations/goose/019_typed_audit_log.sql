@@ -2,7 +2,6 @@
 -- +goose StatementBegin
 DO $upgrade$
 BEGIN
-    -- на новой базе журнал уже в нужном формате
     IF NOT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = 'public' AND table_name = 'audit_log' AND column_name = 'old_data'
@@ -10,10 +9,10 @@ BEGIN
         RETURN;
     END IF;
 
-    -- ждём завершения записей через старые триггеры
-    LOCK TABLE public.room_types, public.services IN SHARE ROW EXCLUSIVE MODE;
+    -- пока переносим журнал, триггеры не должны писать в него
+    LOCK TABLE room_types, services IN SHARE ROW EXCLUSIVE MODE;
 
-    ALTER TABLE public.audit_log
+    ALTER TABLE audit_log
         ADD COLUMN old_id uuid,
         ADD COLUMN new_id uuid,
         ADD COLUMN old_hotel_id uuid,
@@ -24,10 +23,10 @@ BEGIN
         ADD COLUMN new_price bigint,
         ADD COLUMN old_capacity integer,
         ADD COLUMN new_capacity integer,
-        ADD COLUMN old_kind public.service_kind,
-        ADD COLUMN new_kind public.service_kind;
+        ADD COLUMN old_kind service_kind,
+        ADD COLUMN new_kind service_kind;
 
-    UPDATE public.audit_log
+    UPDATE audit_log
     SET old_id = (old_data ->> 'id')::uuid,
         new_id = (new_data ->> 'id')::uuid,
         old_hotel_id = (old_data ->> 'hotel_id')::uuid,
@@ -38,16 +37,16 @@ BEGIN
         new_price = COALESCE(new_data ->> 'base_price', new_data ->> 'unit_price')::bigint,
         old_capacity = (old_data ->> 'capacity')::integer,
         new_capacity = (new_data ->> 'capacity')::integer,
-        old_kind = (old_data ->> 'kind')::public.service_kind,
-        new_kind = (new_data ->> 'kind')::public.service_kind;
+        old_kind = (old_data ->> 'kind')::service_kind,
+        new_kind = (new_data ->> 'kind')::service_kind;
 
-    ALTER TABLE public.audit_log DROP COLUMN old_data, DROP COLUMN new_data;
+    ALTER TABLE audit_log DROP COLUMN old_data, DROP COLUMN new_data;
 
-    CREATE OR REPLACE FUNCTION public.record_catalog_change()
+    CREATE OR REPLACE FUNCTION record_catalog_change()
     RETURNS trigger
     LANGUAGE plpgsql
     SECURITY DEFINER
-    SET search_path = pg_catalog, pg_temp
+    SET search_path = pg_catalog, public, pg_temp
     AS $$
     BEGIN
         IF TG_OP = 'UPDATE' AND OLD IS NOT DISTINCT FROM NEW THEN
@@ -55,7 +54,7 @@ BEGIN
         END IF;
 
         IF TG_TABLE_NAME = 'room_types' THEN
-            INSERT INTO public.audit_log (
+            INSERT INTO audit_log (
                 entity_type, entity_id, operation, old_id, new_id, old_hotel_id, new_hotel_id,
                 old_name, new_name, old_price, new_price, old_capacity, new_capacity
             ) VALUES (
@@ -63,7 +62,7 @@ BEGIN
                 OLD.name, NEW.name, OLD.base_price, NEW.base_price, OLD.capacity, NEW.capacity
             );
         ELSE
-            INSERT INTO public.audit_log (
+            INSERT INTO audit_log (
                 entity_type, entity_id, operation, old_id, new_id, old_hotel_id, new_hotel_id,
                 old_name, new_name, old_price, new_price, old_kind, new_kind
             ) VALUES (

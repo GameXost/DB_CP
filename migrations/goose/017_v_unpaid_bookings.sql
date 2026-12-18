@@ -1,5 +1,5 @@
 -- +goose Up
-CREATE OR REPLACE VIEW public.v_unpaid_bookings AS
+CREATE OR REPLACE VIEW v_unpaid_bookings AS
 SELECT booking_id,
        guest,
        phone,
@@ -10,7 +10,7 @@ SELECT booking_id,
        amount,
        payment_status,
        user_id
-FROM public.v_booking_details
+FROM v_booking_details
 WHERE booking_status = 'pending'
   AND (
       payment_status IS NULL
@@ -18,4 +18,4 @@ WHERE booking_status = 'pending'
   );
 
 -- +goose Down
-DROP VIEW public.v_unpaid_bookings;
+DROP VIEW v_unpaid_bookings;

@@ -1,12 +1,12 @@
 -- +goose Up
-CREATE OR REPLACE VIEW public.booking_room_details AS
+CREATE OR REPLACE VIEW booking_room_details AS
 SELECT br.id, br.booking_id, br.room_id, r.number, r.hotel_id,
        br.date_from, br.date_to, br.nightly_price, r.room_type_id,
        br.status AS stay_status, br.checked_in_at, br.checked_out_at
-FROM public.booking_rooms br JOIN public.rooms r ON r.id = br.room_id;
+FROM booking_rooms br JOIN rooms r ON r.id = br.room_id;
 
 -- платёж учитываем один раз по первому заезду
-CREATE OR REPLACE VIEW public.v_booking_details AS
+CREATE OR REPLACE VIEW v_booking_details AS
 SELECT b.id AS booking_id,
        b.status AS booking_status,
        u.name AS guest,
@@ -25,25 +25,25 @@ SELECT b.id AS booking_id,
        br.id AS booking_room_id, br.stay_status, br.checked_in_at, br.checked_out_at
 FROM bookings b
 JOIN users u ON u.id = b.user_id
-JOIN public.booking_room_details br ON br.booking_id = b.id
+JOIN booking_room_details br ON br.booking_id = b.id
 JOIN room_types rt ON rt.id = br.room_type_id
 JOIN hotels h ON h.id = br.hotel_id
 LEFT JOIN payments p ON p.booking_id = b.id;
 
 -- +goose Down
 -- убрать добавленные столбцы можно только пересоздав зависимые отчёты
-DROP MATERIALIZED VIEW public.mv_hotel_month_stats;
-DROP VIEW public.v_unpaid_bookings;
-DROP VIEW public.v_booking_details;
-DROP VIEW public.booking_room_details;
+DROP MATERIALIZED VIEW mv_hotel_month_stats;
+DROP VIEW v_unpaid_bookings;
+DROP VIEW v_booking_details;
+DROP VIEW booking_room_details;
 
-CREATE OR REPLACE VIEW public.booking_room_details AS
+CREATE OR REPLACE VIEW booking_room_details AS
 SELECT br.id, br.booking_id, br.room_id, r.number, r.hotel_id,
        br.date_from, br.date_to, br.nightly_price, r.room_type_id
-FROM public.booking_rooms br JOIN public.rooms r ON r.id = br.room_id;
+FROM booking_rooms br JOIN rooms r ON r.id = br.room_id;
 
 -- платёж учитываем один раз по первому заезду
-CREATE OR REPLACE VIEW public.v_booking_details AS
+CREATE OR REPLACE VIEW v_booking_details AS
 SELECT b.id AS booking_id,
        b.status AS booking_status,
        u.name AS guest,
@@ -61,12 +61,12 @@ SELECT b.id AS booking_id,
        b.user_id
 FROM bookings b
 JOIN users u ON u.id = b.user_id
-JOIN public.booking_room_details br ON br.booking_id = b.id
+JOIN booking_room_details br ON br.booking_id = b.id
 JOIN room_types rt ON rt.id = br.room_type_id
 JOIN hotels h ON h.id = br.hotel_id
 LEFT JOIN payments p ON p.booking_id = b.id;
 
-CREATE OR REPLACE VIEW public.v_unpaid_bookings AS
+CREATE OR REPLACE VIEW v_unpaid_bookings AS
 SELECT booking_id,
        guest,
        phone,
@@ -77,14 +77,14 @@ SELECT booking_id,
        amount,
        payment_status,
        user_id
-FROM public.v_booking_details
+FROM v_booking_details
 WHERE booking_status = 'pending'
   AND (
       payment_status IS NULL
       OR payment_status IN ('pending', 'failed')
   );
 
-CREATE MATERIALIZED VIEW public.mv_hotel_month_stats AS
+CREATE MATERIALIZED VIEW mv_hotel_month_stats AS
 SELECT hotel_id, hotel,
        DATE_TRUNC('month', date_from)::date AS month,
        COUNT(DISTINCT booking_id) AS bookings_count,
@@ -93,7 +93,7 @@ SELECT hotel_id, hotel,
        COALESCE(SUM(amount) FILTER (
            WHERE first_room AND payment_status = 'paid'
        ), 0) AS revenue
-FROM public.v_booking_details
+FROM v_booking_details
 WHERE booking_status <> 'cancelled'
 GROUP BY hotel_id, hotel, DATE_TRUNC('month', date_from);
 
@@ -101,7 +101,7 @@ GROUP BY hotel_id, hotel, DATE_TRUNC('month', date_from);
 DO $$
 BEGIN
     IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'hotel_api') THEN
-        GRANT SELECT ON public.booking_room_details, public.v_unpaid_bookings, public.mv_hotel_month_stats TO hotel_api;
+        GRANT SELECT ON booking_room_details, v_unpaid_bookings, mv_hotel_month_stats TO hotel_api;
     END IF;
 END;
 $$;

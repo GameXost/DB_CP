@@ -1,5 +1,5 @@
 -- +goose Up
-ALTER TABLE public.users ADD CONSTRAINT users_name_check CHECK (name ~ '[^[:space:]]');
+ALTER TABLE users ADD CONSTRAINT users_name_check CHECK (name ~ '[^[:space:]]');
 
 -- +goose Down
-ALTER TABLE public.users DROP CONSTRAINT users_name_check;
+ALTER TABLE users DROP CONSTRAINT users_name_check;

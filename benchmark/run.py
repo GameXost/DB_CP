@@ -72,7 +72,7 @@ def benchmark(rows):
     psql((ROOT / "benchmark/generate.sql").read_text(encoding="utf-8"), "-v", f"rows={rows}")
     compose("run", "-T", "--build", "--rm", "--no-deps", "migrate")
     # обе серии используют текущие таблицы, представления и запросы
-    indexes = ("booking_rooms_booking_id_idx", "booking_rooms_date_from_idx", "booking_rooms_departure_idx")
+    indexes = ("booking_rooms_booking_idx", "booking_rooms_arrival_idx", "booking_rooms_departure_idx")
     definitions = psql("SELECT pg_get_indexdef(indexrelid) || ';' FROM pg_index "
                        f"WHERE indexrelid::regclass::text IN {indexes} ORDER BY indexrelid;")
     if len(definitions.splitlines()) != len(indexes):

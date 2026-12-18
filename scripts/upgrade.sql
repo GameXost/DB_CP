@@ -1,4 +1,3 @@
--- на старом томе скрипты инициализации не запускаются
 SELECT NOT EXISTS (
     SELECT FROM information_schema.columns
     WHERE table_schema = 'public' AND table_name = 'bookings' AND column_name = 'created_at'

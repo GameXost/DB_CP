@@ -23,6 +23,9 @@ BEGIN
     ) THEN
         RAISE EXCEPTION 'не восстановлены тарифы исходных проживаний';
     END IF;
+    IF has_schema_privilege('hotel_api', 'public', 'CREATE') THEN
+        RAISE EXCEPTION 'роль API может создавать объекты в схеме public';
+    END IF;
     IF has_table_privilege('hotel_api', 'bookings', 'UPDATE')
        OR has_table_privilege('hotel_api', 'booking_rooms', 'UPDATE')
        OR has_table_privilege('hotel_api', 'payments', 'UPDATE') THEN

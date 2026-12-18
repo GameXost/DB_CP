@@ -1,12 +1,12 @@
 BEGIN;
 
-CREATE TYPE public.service_kind AS ENUM ('meal_plan', 'extra');
+CREATE TYPE service_kind AS ENUM ('meal_plan', 'extra');
 
 CREATE TABLE services (
     id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
     hotel_id uuid NOT NULL REFERENCES hotels (id),
     name text NOT NULL,
-    kind public.service_kind NOT NULL,
+    kind service_kind NOT NULL,
     unit_price bigint NOT NULL CHECK (unit_price >= 0),
     UNIQUE (hotel_id, name)
 );
